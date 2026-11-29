@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-28T19:31:43.692Z",
+  "updatedAt": "2026-11-29T05:30:35.257Z",
   "season": 2026,
   "seasonType": "regular",
   "week": 13,
@@ -8,11 +8,11 @@
   "fbsGamesWithLines": 69,
   "rankedGames": 21,
   "ratedTeams": 138,
-  "ratingsUpdatedAt": "2026-11-24T21:55:04.542Z",
+  "ratingsUpdatedAt": "2026-11-29T05:30:35.257Z",
   "poll": "Playoff Committee Rankings, week 13",
-  "apiCalls": 3,
-  "picksPending": 53,
-  "picksLogged": 213,
+  "apiCalls": 5,
+  "picksPending": 5,
+  "picksLogged": 261,
   "modelVersion": "walters-cfb-2026.11-v2",
   "venueElevationUnit": "meters",
   "sources": [
