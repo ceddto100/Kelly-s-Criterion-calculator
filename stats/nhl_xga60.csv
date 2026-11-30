@@ -1,8 +1,8 @@
 "team","abbreviation","xga60"
 "Carolina Hurricanes","CAR",2.51
 "New Jersey Devils","NJD",2.69
+"Minnesota Wild","MIN",2.73
 "Colorado Avalanche","COL",2.74
-"Minnesota Wild","MIN",2.75
 "Vegas Golden Knights","VGK",2.8
 "Utah Mammoth","UTA",2.82
 "Tampa Bay Lightning","TBL",2.83
@@ -12,13 +12,13 @@
 "New York Rangers","NYR",2.9
 "Dallas Stars","DAL",2.92
 "Florida Panthers","FLA",3.05
+"Boston Bruins","BOS",3.1
 "Detroit Red Wings","DET",3.1
-"Boston Bruins","BOS",3.13
 "Philadelphia Flyers","PHI",3.17
 "Nashville Predators","NSH",3.17
 "Columbus Blue Jackets","CBJ",3.18
-"St. Louis Blues","STL",3.2
 "Winnipeg Jets","WPG",3.2
+"St. Louis Blues","STL",3.2
 "Buffalo Sabres","BUF",3.21
 "Toronto Maple Leafs","TOR",3.24
 "Montreal Canadiens","MTL",3.33
@@ -28,6 +28,6 @@
 "Seattle Kraken","SEA",3.38
 "Calgary Flames","CGY",3.41
 "Washington Capitals","WSH",3.43
-"Chicago Blackhawks","CHI",3.5
+"Chicago Blackhawks","CHI",3.46
 "San Jose Sharks","SJS",3.61
-"Vancouver Canucks","VAN",3.88
+"Vancouver Canucks","VAN",3.87

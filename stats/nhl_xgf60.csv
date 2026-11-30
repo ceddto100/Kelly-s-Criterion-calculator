@@ -1,7 +1,7 @@
 "team","abbreviation","xgf60"
 "Carolina Hurricanes","CAR",3.91
 "New Jersey Devils","NJD",3.57
-"Minnesota Wild","MIN",3.52
+"Minnesota Wild","MIN",3.48
 "Utah Mammoth","UTA",3.45
 "Washington Capitals","WSH",3.44
 "Tampa Bay Lightning","TBL",3.43
@@ -12,8 +12,8 @@
 "Winnipeg Jets","WPG",3.22
 "Florida Panthers","FLA",3.21
 "Pittsburgh Penguins","PIT",3.2
+"Boston Bruins","BOS",3.19
 "Montreal Canadiens","MTL",3.18
-"Boston Bruins","BOS",3.16
 "Nashville Predators","NSH",3.12
 "Anaheim Ducks","ANA",3.09
 "Buffalo Sabres","BUF",3.08
@@ -29,5 +29,5 @@
 "Edmonton Oilers","EDM",2.82
 "Toronto Maple Leafs","TOR",2.81
 "Calgary Flames","CGY",2.69
-"Chicago Blackhawks","CHI",2.68
-"Vancouver Canucks","VAN",2.58
+"Chicago Blackhawks","CHI",2.67
+"Vancouver Canucks","VAN",2.57
