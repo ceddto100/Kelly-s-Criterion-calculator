@@ -3,13 +3,13 @@
 "Los Angeles Rams","LAR",280.8
 "Minnesota Vikings","MIN",286.8
 "Kansas City Chiefs","KC",297.1
-"Tampa Bay Buccaneers","TB",302.2
 "Pittsburgh Steelers","PIT",304.4
 "San Francisco 49ers","SF",304.9
 "Buffalo Bills","BUF",313.2
 "Jacksonville Jaguars","JAX",315.9
 "New York Giants","NYG",317.4
 "Cleveland Browns","CLE",317.9
+"Tampa Bay Buccaneers","TB",319.6
 "New York Jets","NYJ",320.3
 "Green Bay Packers","GB",326.5
 "Miami Dolphins","MIA",326.8
@@ -17,7 +17,6 @@
 "Chicago Bears","CHI",332.2
 "Baltimore Ravens","BAL",334.8
 "Detroit Lions","DET",338.5
-"Carolina Panthers","CAR",340.2
 "Los Angeles Chargers","LAC",341.8
 "New England Patriots","NE",342.1
 "Washington Commanders","WSH",342.2
@@ -25,6 +24,7 @@
 "Cincinnati Bengals","CIN",345.6
 "Denver Broncos","DEN",346.5
 "New Orleans Saints","NO",347.2
+"Carolina Panthers","CAR",349.2
 "Philadelphia Eagles","PHI",350.2
 "Atlanta Falcons","ATL",352.1
 "Indianapolis Colts","IND",357
