@@ -1,7 +1,7 @@
 "team","abbreviation","pp"
 "Anaheim Ducks","ANA",33.7
-"Utah Mammoth","UTA",30.8
 "Edmonton Oilers","EDM",30.4
+"Utah Mammoth","UTA",29.5
 "Vegas Golden Knights","VGK",29.3
 "Toronto Maple Leafs","TOR",26.6
 "Chicago Blackhawks","CHI",25.3
@@ -11,23 +11,23 @@
 "Minnesota Wild","MIN",23.3
 "Calgary Flames","CGY",23.2
 "Colorado Avalanche","COL",22.8
-"Winnipeg Jets","WPG",22.5
+"Winnipeg Jets","WPG",22.6
 "Florida Panthers","FLA",22.2
 "Nashville Predators","NSH",22
+"St. Louis Blues","STL",21.9
 "Boston Bruins","BOS",21.8
 "Los Angeles Kings","LAK",21.8
 "Detroit Red Wings","DET",21.7
 "New Jersey Devils","NJD",21.3
-"St. Louis Blues","STL",21.1
-"Tampa Bay Lightning","TBL",20.5
 "San Jose Sharks","SJS",20.4
+"Tampa Bay Lightning","TBL",19.5
 "New York Rangers","NYR",19.2
 "Seattle Kraken","SEA",19
 "Vancouver Canucks","VAN",19
-"Pittsburgh Penguins","PIT",18.9
+"Pittsburgh Penguins","PIT",18.7
 "Columbus Blue Jackets","CBJ",18.6
 "Philadelphia Flyers","PHI",18.6
 "New York Islanders","NYI",16.7
 "Buffalo Sabres","BUF",16.5
-"Montreal Canadiens","MTL",12.8
+"Montreal Canadiens","MTL",12.3
 "Ottawa Senators","OTT",11.7
