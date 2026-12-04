@@ -2,8 +2,8 @@
 "Washington Commanders","WSH",12
 "Minnesota Vikings","MIN",9
 "Jacksonville Jaguars","JAX",8
-"Kansas City Chiefs","KC",8
 "Pittsburgh Steelers","PIT",8
+"Kansas City Chiefs","KC",6
 "San Francisco 49ers","SF",6
 "Tampa Bay Buccaneers","TB",6
 "Carolina Panthers","CAR",5
@@ -14,8 +14,8 @@
 "Denver Broncos","DEN",3
 "Green Bay Packers","GB",3
 "Detroit Lions","DET",2
+"Los Angeles Rams","LAR",1
 "Cleveland Browns","CLE",0
-"Los Angeles Rams","LAR",-1
 "New York Giants","NYG",-1
 "Dallas Cowboys","DAL",-2
 "Miami Dolphins","MIA",-2

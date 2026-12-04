@@ -1,33 +1,33 @@
 "team","abbreviation","times_shorthanded"
 "St. Louis Blues","STL",2.71
-"Columbus Blue Jackets","CBJ",2.8
 "Dallas Stars","DAL",2.89
+"Columbus Blue Jackets","CBJ",2.92
 "Pittsburgh Penguins","PIT",3.07
-"Nashville Predators","NSH",3.11
-"Detroit Red Wings","DET",3.22
-"Toronto Maple Leafs","TOR",3.24
-"New York Islanders","NYI",3.26
+"New York Islanders","NYI",3.18
+"Detroit Red Wings","DET",3.18
+"Toronto Maple Leafs","TOR",3.2
+"Nashville Predators","NSH",3.21
 "Winnipeg Jets","WPG",3.27
-"Calgary Flames","CGY",3.34
-"New Jersey Devils","NJD",3.36
-"Washington Capitals","WSH",3.36
-"Chicago Blackhawks","CHI",3.39
-"Vegas Golden Knights","VGK",3.55
-"New York Rangers","NYR",3.56
-"Buffalo Sabres","BUF",3.59
+"Calgary Flames","CGY",3.27
+"New Jersey Devils","NJD",3.28
+"Washington Capitals","WSH",3.35
+"Chicago Blackhawks","CHI",3.38
+"Vegas Golden Knights","VGK",3.5
+"New York Rangers","NYR",3.54
+"Buffalo Sabres","BUF",3.57
+"Los Angeles Kings","LAK",3.73
 "Philadelphia Flyers","PHI",3.77
-"Los Angeles Kings","LAK",3.84
+"Seattle Kraken","SEA",3.77
 "Anaheim Ducks","ANA",3.86
-"Seattle Kraken","SEA",3.88
-"Carolina Hurricanes","CAR",3.89
+"Edmonton Oilers","EDM",3.9
 "Montreal Canadiens","MTL",3.9
-"Edmonton Oilers","EDM",3.97
+"Carolina Hurricanes","CAR",3.96
+"Colorado Avalanche","COL",3.96
 "Vancouver Canucks","VAN",3.97
+"Minnesota Wild","MIN",4
 "Tampa Bay Lightning","TBL",4.04
-"Colorado Avalanche","COL",4.07
 "Boston Bruins","BOS",4.07
-"Minnesota Wild","MIN",4.1
-"Utah Mammoth","UTA",4.27
-"San Jose Sharks","SJS",4.33
-"Florida Panthers","FLA",4.57
-"Ottawa Senators","OTT",4.66
+"Utah Mammoth","UTA",4.19
+"San Jose Sharks","SJS",4.35
+"Florida Panthers","FLA",4.45
+"Ottawa Senators","OTT",4.57
