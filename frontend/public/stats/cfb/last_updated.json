@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-04T12:53:00.677Z",
+  "updatedAt": "2026-12-05T05:55:48.459Z",
   "season": 2026,
   "seasonType": "regular",
   "week": 14,
@@ -11,8 +11,8 @@
   "ratingsUpdatedAt": "2026-12-01T00:57:58.610Z",
   "poll": "Playoff Committee Rankings, week 14",
   "apiCalls": 3,
-  "picksPending": 10,
-  "picksLogged": 266,
+  "picksPending": 6,
+  "picksLogged": 270,
   "modelVersion": "walters-cfb-2026.11-v2",
   "venueElevationUnit": "meters",
   "sources": [

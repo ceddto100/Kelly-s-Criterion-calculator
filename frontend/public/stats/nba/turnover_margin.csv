@@ -1,15 +1,15 @@
 "team","abbreviation","turnover_margin"
 "Detroit Pistons","DET",3.9
 "Toronto Raptors","TOR",3.9
-"Atlanta Hawks","ATL",3
+"Atlanta Hawks","ATL",2.7
+"Philadelphia 76ers","PHI",2.1
 "Oklahoma City Thunder","OKC",2
-"Philadelphia 76ers","PHI",2
 "Boston Celtics","BOS",1.8
 "Los Angeles Lakers","LAL",1.8
 "Miami Heat","MIA",1.8
 "Phoenix Suns","PHX",1.8
-"San Antonio Spurs","SA",1.3
-"Dallas Mavericks","DAL",1
+"San Antonio Spurs","SA",1.4
+"Dallas Mavericks","DAL",0.8
 "Denver Nuggets","DEN",0.7
 "Indiana Pacers","IND",0.7
 "Minnesota Timberwolves","MIN",0.5

@@ -265,3 +265,7 @@
 "401860928","CFB","spread","2026-11-26T06:45:03.974Z","2026-11-29T02:30:00.000Z","50.40","loss","away","NO_BET","0","13","Utah State","Texas State","walters-cfb-2026.11-v2"
 "401860927","CFB","spread","2026-11-26T06:45:03.974Z","2026-11-29T03:00:00.000Z","50.45","win","away","NO_BET","1.5","13","Fresno State","Oregon State","walters-cfb-2026.11-v2"
 "401864547","CFB","spread","2026-11-26T06:45:03.974Z","2026-11-29T04:00:00.000Z","52.93","loss","home","STRONG","0","13","Hawai'i","Sacramento State","walters-cfb-2026.11-v2"
+"401869535","CFB","spread","2026-12-02T10:03:27.831Z","2026-12-04T23:00:00.000Z","51.04","loss","home","LEAN","-0.5","14","Liberty","Jacksonville State","walters-cfb-2026.11-v2"
+"401869546","CFB","spread","2026-12-02T10:03:27.831Z","2026-12-05T00:00:00.000Z","51.15","win","home","LEAN","1","14","Georgia Southern","Louisiana Tech","walters-cfb-2026.11-v2"
+"401869533","CFB","spread","2026-12-02T10:03:27.831Z","2026-12-05T01:00:00.000Z","50.15","win","away","NO_BET","1.5","14","Utah","Texas Tech","walters-cfb-2026.11-v2"
+"401869542","CFB","spread","2026-12-02T10:03:27.831Z","2026-12-05T01:00:00.000Z","51.92","loss","home","STRONG","1","14","Boise State","San Diego State","walters-cfb-2026.11-v2"
