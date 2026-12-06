@@ -1,33 +1,33 @@
 "team","abbreviation","pp"
 "Anaheim Ducks","ANA",34.7
 "Edmonton Oilers","EDM",29.8
-"Utah Mammoth","UTA",28.9
-"Vegas Golden Knights","VGK",28.7
-"Toronto Maple Leafs","TOR",27.2
-"Carolina Hurricanes","CAR",25
+"Vegas Golden Knights","VGK",28.6
+"Toronto Maple Leafs","TOR",28
+"Utah Mammoth","UTA",28
+"Carolina Hurricanes","CAR",26.3
+"Washington Capitals","WSH",25.7
 "Chicago Blackhawks","CHI",24.4
-"Washington Capitals","WSH",24.3
-"Colorado Avalanche","COL",23.7
-"Calgary Flames","CGY",22.9
-"Minnesota Wild","MIN",22.9
-"Los Angeles Kings","LAK",22.8
+"Colorado Avalanche","COL",24.2
+"Dallas Stars","DAL",23
+"New York Rangers","NYR",22.9
 "St. Louis Blues","STL",22.7
-"Winnipeg Jets","WPG",22.6
-"Dallas Stars","DAL",22.5
-"New York Rangers","NYR",22.2
-"Boston Bruins","BOS",21.8
-"Florida Panthers","FLA",21.8
-"Nashville Predators","NSH",21.8
-"Detroit Red Wings","DET",21.1
-"New Jersey Devils","NJD",21.1
+"Los Angeles Kings","LAK",22.6
+"Minnesota Wild","MIN",22.6
+"Boston Bruins","BOS",22.5
+"Winnipeg Jets","WPG",22.1
+"Nashville Predators","NSH",22
+"Detroit Red Wings","DET",21.3
+"New Jersey Devils","NJD",21.3
+"Florida Panthers","FLA",21.2
+"Calgary Flames","CGY",21.1
+"Vancouver Canucks","VAN",21
 "San Jose Sharks","SJS",20.9
-"Philadelphia Flyers","PHI",19.8
-"Vancouver Canucks","VAN",19.6
-"Tampa Bay Lightning","TBL",19.5
-"Pittsburgh Penguins","PIT",18.7
+"Philadelphia Flyers","PHI",19.6
+"Tampa Bay Lightning","TBL",19.3
 "Seattle Kraken","SEA",18.1
-"Columbus Blue Jackets","CBJ",17.5
+"Pittsburgh Penguins","PIT",17.9
 "Buffalo Sabres","BUF",16.9
+"Columbus Blue Jackets","CBJ",16.9
 "New York Islanders","NYI",16.9
-"Montreal Canadiens","MTL",12.3
-"Ottawa Senators","OTT",11.4
+"Montreal Canadiens","MTL",13.1
+"Ottawa Senators","OTT",11.2

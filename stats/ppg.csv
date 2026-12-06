@@ -4,11 +4,11 @@
 "San Antonio Spurs","SA",117.8
 "Los Angeles Lakers","LAL",117.4
 "Cleveland Cavaliers","CLE",116.9
-"Memphis Grizzlies","MEM",116.3
 "Minnesota Timberwolves","MIN",116.1
-"Portland Trail Blazers","POR",116
+"Memphis Grizzlies","MEM",115.8
 "Chicago Bulls","CHI",115.7
 "Atlanta Hawks","ATL",115
+"Portland Trail Blazers","POR",114.8
 "Denver Nuggets","DEN",114.2
 "New Orleans Pelicans","NO",114.2
 "Philadelphia 76ers","PHI",112.9
@@ -17,8 +17,8 @@
 "Phoenix Suns","PHX",112.3
 "Indiana Pacers","IND",112.2
 "Dallas Mavericks","DAL",112
-"Detroit Pistons","DET",111.5
-"Boston Celtics","BOS",111
+"Boston Celtics","BOS",111.3
+"Detroit Pistons","DET",111.1
 "Golden State Warriors","GS",110.9
 "Brooklyn Nets","BKN",110.5
 "Milwaukee Bucks","MIL",110.2

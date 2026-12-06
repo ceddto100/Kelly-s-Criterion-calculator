@@ -1,6 +1,6 @@
 "team","abbreviation","times_shorthanded"
 "St. Louis Blues","STL",2.72
-"Dallas Stars","DAL",2.89
+"Dallas Stars","DAL",2.93
 "Columbus Blue Jackets","CBJ",2.93
 "Pittsburgh Penguins","PIT",3.07
 "Toronto Maple Leafs","TOR",3.13
@@ -16,18 +16,18 @@
 "Buffalo Sabres","BUF",3.52
 "Vegas Golden Knights","VGK",3.55
 "Philadelphia Flyers","PHI",3.69
-"Los Angeles Kings","LAK",3.73
 "Seattle Kraken","SEA",3.74
+"Los Angeles Kings","LAK",3.78
 "Anaheim Ducks","ANA",3.83
-"Edmonton Oilers","EDM",3.9
-"Montreal Canadiens","MTL",3.9
 "Colorado Avalanche","COL",3.9
+"Montreal Canadiens","MTL",3.9
+"Edmonton Oilers","EDM",3.9
 "Minnesota Wild","MIN",3.91
 "Carolina Hurricanes","CAR",3.93
 "Vancouver Canucks","VAN",3.94
 "Tampa Bay Lightning","TBL",3.96
 "Boston Bruins","BOS",4.07
-"Utah Mammoth","UTA",4.19
+"Utah Mammoth","UTA",4.16
 "San Jose Sharks","SJS",4.34
 "Florida Panthers","FLA",4.43
 "Ottawa Senators","OTT",4.52
