@@ -1,13 +1,13 @@
 "team","abbreviation","rebound_margin"
 "Charlotte Hornets","CHA",6.3
 "Houston Rockets","HOU",5.8
+"Memphis Grizzlies","MEM",4.3
 "Minnesota Timberwolves","MIN",4
-"Portland Trail Blazers","POR",4
-"Memphis Grizzlies","MEM",3.8
 "New York Knicks","NY",3.5
 "San Antonio Spurs","SA",3.5
+"Portland Trail Blazers","POR",3.1
 "Orlando Magic","ORL",2.9
-"Boston Celtics","BOS",1.2
+"Boston Celtics","BOS",1.8
 "Atlanta Hawks","ATL",1
 "Cleveland Cavaliers","CLE",0.5
 "Golden State Warriors","GS",0.3
@@ -28,4 +28,4 @@
 "Phoenix Suns","PHX",-3.6
 "LA Clippers","LAC",-4.2
 "Washington Wizards","WSH",-4.2
-"Detroit Pistons","DET",-4.4
+"Detroit Pistons","DET",-4.9
