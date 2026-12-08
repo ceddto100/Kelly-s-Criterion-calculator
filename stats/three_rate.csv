@@ -1,5 +1,5 @@
 "team","abbreviation","three_rate"
-"Charlotte Hornets","CHA",0.51
+"Charlotte Hornets","CHA",0.5
 "Portland Trail Blazers","POR",0.5
 "Boston Celtics","BOS",0.49
 "Brooklyn Nets","BKN",0.48
@@ -24,8 +24,8 @@
 "Sacramento Kings","SAC",0.4
 "Philadelphia 76ers","PHI",0.39
 "Houston Rockets","HOU",0.38
-"Toronto Raptors","TOR",0.38
 "Washington Wizards","WSH",0.38
+"Toronto Raptors","TOR",0.37
 "Denver Nuggets","DEN",0.36
 "Oklahoma City Thunder","OKC",0.36
 "New Orleans Pelicans","NO",0.35
