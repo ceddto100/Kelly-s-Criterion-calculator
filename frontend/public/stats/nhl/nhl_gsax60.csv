@@ -1,33 +1,33 @@
 "team","abbreviation","gsax60"
 "New York Islanders","NYI",0.68
-"Boston Bruins","BOS",0.4
-"Carolina Hurricanes","CAR",0.39
-"Minnesota Wild","MIN",0.39
+"Carolina Hurricanes","CAR",0.42
 "Columbus Blue Jackets","CBJ",0.37
-"Montreal Canadiens","MTL",0.31
+"Minnesota Wild","MIN",0.33
+"Boston Bruins","BOS",0.3
 "Dallas Stars","DAL",0.3
-"Nashville Predators","NSH",0.3
-"Florida Panthers","FLA",0.27
+"Florida Panthers","FLA",0.26
+"Montreal Canadiens","MTL",0.26
+"Nashville Predators","NSH",0.22
+"St. Louis Blues","STL",0.21
 "Detroit Red Wings","DET",0.19
-"St. Louis Blues","STL",0.15
-"Ottawa Senators","OTT",0.1
-"Edmonton Oilers","EDM",0.07
-"New York Rangers","NYR",0.06
-"Winnipeg Jets","WPG",0.06
-"Vegas Golden Knights","VGK",0.04
-"Colorado Avalanche","COL",0.04
-"Buffalo Sabres","BUF",-0.02
+"Winnipeg Jets","WPG",0.13
+"Vegas Golden Knights","VGK",0.12
+"Ottawa Senators","OTT",0.12
+"Edmonton Oilers","EDM",0.09
+"New York Rangers","NYR",0.08
+"Colorado Avalanche","COL",-0.03
 "Seattle Kraken","SEA",-0.03
+"Buffalo Sabres","BUF",-0.03
 "Toronto Maple Leafs","TOR",-0.05
 "Tampa Bay Lightning","TBL",-0.05
-"Calgary Flames","CGY",-0.08
-"Chicago Blackhawks","CHI",-0.12
-"Philadelphia Flyers","PHI",-0.14
+"Calgary Flames","CGY",-0.13
 "New Jersey Devils","NJD",-0.16
 "Washington Capitals","WSH",-0.17
+"Philadelphia Flyers","PHI",-0.18
 "San Jose Sharks","SJS",-0.18
 "Pittsburgh Penguins","PIT",-0.2
+"Chicago Blackhawks","CHI",-0.21
 "Los Angeles Kings","LAK",-0.3
-"Anaheim Ducks","ANA",-0.45
-"Utah Mammoth","UTA",-0.57
-"Vancouver Canucks","VAN",-0.6
+"Anaheim Ducks","ANA",-0.53
+"Utah Mammoth","UTA",-0.56
+"Vancouver Canucks","VAN",-0.59

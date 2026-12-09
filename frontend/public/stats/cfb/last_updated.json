@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T23:04:48.629Z",
+  "updatedAt": "2026-12-09T09:30:53.115Z",
   "season": 2026,
   "seasonType": "regular",
   "week": 15,
@@ -10,7 +10,7 @@
   "ratedTeams": 138,
   "ratingsUpdatedAt": "2026-12-08T23:04:48.629Z",
   "poll": "Playoff Committee Rankings, week 15",
-  "apiCalls": 5,
+  "apiCalls": 3,
   "picksPending": 0,
   "picksLogged": 276,
   "modelVersion": "walters-cfb-2026.11-v2",
