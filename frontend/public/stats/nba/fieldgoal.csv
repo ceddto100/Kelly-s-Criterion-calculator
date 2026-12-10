@@ -5,11 +5,11 @@
 "Los Angeles Lakers","LAL",47.8
 "Indiana Pacers","IND",47.5
 "Miami Heat","MIA",47.3
-"San Antonio Spurs","SA",47.1
-"Memphis Grizzlies","MEM",47
 "Phoenix Suns","PHX",47
 "Cleveland Cavaliers","CLE",46.8
+"San Antonio Spurs","SA",46.8
 "Toronto Raptors","TOR",46.7
+"Memphis Grizzlies","MEM",46.6
 "Detroit Pistons","DET",46.3
 "Oklahoma City Thunder","OKC",46.2
 "Dallas Mavericks","DAL",46.1
@@ -20,10 +20,10 @@
 "Brooklyn Nets","BKN",45.6
 "Orlando Magic","ORL",45.6
 "Chicago Bulls","CHI",45.3
-"Atlanta Hawks","ATL",45.2
-"Boston Celtics","BOS",45
+"Boston Celtics","BOS",45.1
 "New Orleans Pelicans","NO",45
 "New York Knicks","NY",45
+"Atlanta Hawks","ATL",44.9
 "Portland Trail Blazers","POR",44.9
 "Sacramento Kings","SAC",44.8
 "Golden State Warriors","GS",44.3
