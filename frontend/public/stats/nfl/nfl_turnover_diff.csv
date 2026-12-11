@@ -1,7 +1,7 @@
 "team","abbreviation","turnover_diff"
 "Washington Commanders","WSH",11
-"Minnesota Vikings","MIN",8
 "Pittsburgh Steelers","PIT",8
+"Minnesota Vikings","MIN",7
 "San Francisco 49ers","SF",7
 "Carolina Panthers","CAR",6
 "Kansas City Chiefs","KC",6
@@ -25,9 +25,9 @@
 "Dallas Cowboys","DAL",-5
 "Philadelphia Eagles","PHI",-5
 "Arizona Cardinals","ARI",-6
+"New England Patriots","NE",-6
 "Baltimore Ravens","BAL",-7
 "Los Angeles Chargers","LAC",-7
-"New England Patriots","NE",-7
 "New Orleans Saints","NO",-11
 "Indianapolis Colts","IND",-12
 "Atlanta Falcons","ATL",-14
