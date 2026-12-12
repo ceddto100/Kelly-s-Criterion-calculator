@@ -1,31 +1,31 @@
 "team","abbreviation","rebound_margin"
 "Charlotte Hornets","CHA",6.1
-"Houston Rockets","HOU",5.7
+"Houston Rockets","HOU",5.6
 "Memphis Grizzlies","MEM",4.2
-"Minnesota Timberwolves","MIN",4
+"Minnesota Timberwolves","MIN",3.7
 "Orlando Magic","ORL",3.6
 "Portland Trail Blazers","POR",3.6
-"San Antonio Spurs","SA",3.3
 "New York Knicks","NY",2.9
-"Boston Celtics","BOS",1.6
-"Golden State Warriors","GS",1.4
+"San Antonio Spurs","SA",2.9
+"Golden State Warriors","GS",2.1
+"Boston Celtics","BOS",1.8
 "Atlanta Hawks","ATL",1
 "Oklahoma City Thunder","OKC",0.9
 "Brooklyn Nets","BKN",0.2
 "Utah Jazz","UTAH",0.2
 "Cleveland Cavaliers","CLE",0
+"Los Angeles Lakers","LAL",-0.8
 "Toronto Raptors","TOR",-0.8
-"Los Angeles Lakers","LAL",-0.9
 "Milwaukee Bucks","MIL",-0.9
 "Dallas Mavericks","DAL",-1.4
-"Denver Nuggets","DEN",-1.9
 "Miami Heat","MIA",-1.9
+"Denver Nuggets","DEN",-2.6
 "Indiana Pacers","IND",-2.7
 "New Orleans Pelicans","NO",-2.7
 "Philadelphia 76ers","PHI",-2.8
-"Sacramento Kings","SAC",-3.3
+"Sacramento Kings","SAC",-3
 "Chicago Bulls","CHI",-3.4
 "Washington Wizards","WSH",-3.7
 "Phoenix Suns","PHX",-4
-"LA Clippers","LAC",-4.2
+"LA Clippers","LAC",-4.1
 "Detroit Pistons","DET",-4.7
