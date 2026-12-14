@@ -1,33 +1,33 @@
 "team","abbreviation","turnover_diff"
-"Washington Commanders","WSH",11
+"Washington Commanders","WSH",12
+"San Francisco 49ers","SF",9
+"Carolina Panthers","CAR",8
 "Pittsburgh Steelers","PIT",8
+"Tampa Bay Buccaneers","TB",8
 "Minnesota Vikings","MIN",7
-"San Francisco 49ers","SF",7
-"Carolina Panthers","CAR",6
-"Kansas City Chiefs","KC",6
-"Tampa Bay Buccaneers","TB",6
 "Green Bay Packers","GB",5
+"Las Vegas Raiders","LV",5
+"New York Jets","NYJ",5
+"Cincinnati Bengals","CIN",4
 "Detroit Lions","DET",4
-"Houston Texans","HOU",4
 "Jacksonville Jaguars","JAX",4
-"Las Vegas Raiders","LV",4
-"New York Jets","NYJ",4
-"Denver Broncos","DEN",3
-"Cincinnati Bengals","CIN",2
-"Cleveland Browns","CLE",1
-"Los Angeles Rams","LAR",1
-"Chicago Bears","CHI",0
-"Seattle Seahawks","SEA",-1
+"Kansas City Chiefs","KC",4
+"Houston Texans","HOU",3
+"Denver Broncos","DEN",2
+"Seattle Seahawks","SEA",1
+"Cleveland Browns","CLE",0
+"Chicago Bears","CHI",-1
+"Los Angeles Rams","LAR",-1
+"Miami Dolphins","MIA",-1
 "Tennessee Titans","TEN",-1
-"Miami Dolphins","MIA",-2
-"New York Giants","NYG",-2
 "Buffalo Bills","BUF",-4
+"New York Giants","NYG",-4
 "Dallas Cowboys","DAL",-5
-"Philadelphia Eagles","PHI",-5
 "Arizona Cardinals","ARI",-6
 "New England Patriots","NE",-6
-"Baltimore Ravens","BAL",-7
-"Los Angeles Chargers","LAC",-7
-"New Orleans Saints","NO",-11
-"Indianapolis Colts","IND",-12
-"Atlanta Falcons","ATL",-14
+"Philadelphia Eagles","PHI",-6
+"Los Angeles Chargers","LAC",-8
+"Baltimore Ravens","BAL",-9
+"Indianapolis Colts","IND",-11
+"Atlanta Falcons","ATL",-13
+"New Orleans Saints","NO",-13

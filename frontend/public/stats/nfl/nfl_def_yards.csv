@@ -1,33 +1,33 @@
 "team","abbreviation","def_yards"
-"Seattle Seahawks","SEA",246.3
+"Seattle Seahawks","SEA",244.2
 "Minnesota Vikings","MIN",279.5
-"Los Angeles Rams","LAR",290.7
-"Kansas City Chiefs","KC",292.2
+"Kansas City Chiefs","KC",295.1
+"Los Angeles Rams","LAR",296.2
 "Pittsburgh Steelers","PIT",302.9
-"San Francisco 49ers","SF",303.4
-"Tampa Bay Buccaneers","TB",313.4
+"San Francisco 49ers","SF",304.9
 "Jacksonville Jaguars","JAX",315.9
 "Buffalo Bills","BUF",317.2
-"New York Jets","NYJ",320.3
-"Cleveland Browns","CLE",321.3
-"Chicago Bears","CHI",324.9
-"New York Giants","NYG",327.3
+"Cleveland Browns","CLE",317.4
+"Tampa Bay Buccaneers","TB",320.6
+"New York Jets","NYJ",323
 "Green Bay Packers","GB",327.7
-"Houston Texans","HOU",332
-"Denver Broncos","DEN",332.4
-"Miami Dolphins","MIA",332.7
-"Detroit Lions","DET",333.8
-"Baltimore Ravens","BAL",334.8
+"New York Giants","NYG",329.6
+"Denver Broncos","DEN",329.8
+"Houston Texans","HOU",330.8
+"Chicago Bears","CHI",331.1
+"Miami Dolphins","MIA",332.2
+"Detroit Lions","DET",332.9
+"Baltimore Ravens","BAL",335.2
 "Arizona Cardinals","ARI",339.1
-"Los Angeles Chargers","LAC",340.8
 "New England Patriots","NE",341.5
-"Washington Commanders","WSH",346.3
-"Cincinnati Bengals","CIN",347.4
-"Atlanta Falcons","ATL",350.8
-"New Orleans Saints","NO",352.8
-"Indianapolis Colts","IND",357
-"Philadelphia Eagles","PHI",359
-"Carolina Panthers","CAR",361.7
-"Las Vegas Raiders","LV",377.3
+"Indianapolis Colts","IND",342.5
+"Cincinnati Bengals","CIN",345.2
+"Washington Commanders","WSH",345.2
+"Los Angeles Chargers","LAC",345.4
+"Atlanta Falcons","ATL",354.6
+"Philadelphia Eagles","PHI",361.2
+"Carolina Panthers","CAR",361.4
+"New Orleans Saints","NO",364.1
+"Las Vegas Raiders","LV",376.5
 "Dallas Cowboys","DAL",383.8
-"Tennessee Titans","TEN",389.6
+"Tennessee Titans","TEN",389.5

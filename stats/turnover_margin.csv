@@ -1,31 +1,31 @@
 "team","abbreviation","turnover_margin"
-"Detroit Pistons","DET",4.1
-"Toronto Raptors","TOR",3.9
-"Atlanta Hawks","ATL",2.4
-"Miami Heat","MIA",2.2
+"Detroit Pistons","DET",3.8
+"Toronto Raptors","TOR",3.6
+"Atlanta Hawks","ATL",2.5
 "Los Angeles Lakers","LAL",2
+"Miami Heat","MIA",1.9
+"Oklahoma City Thunder","OKC",1.9
 "Philadelphia 76ers","PHI",1.9
-"Oklahoma City Thunder","OKC",1.8
-"Boston Celtics","BOS",1.6
+"Boston Celtics","BOS",1.7
 "Phoenix Suns","PHX",1.5
+"Denver Nuggets","DEN",1.4
 "Dallas Mavericks","DAL",1.3
-"San Antonio Spurs","SA",1.1
-"Denver Nuggets","DEN",1
-"Indiana Pacers","IND",0.8
-"Minnesota Timberwolves","MIN",0.6
+"San Antonio Spurs","SA",1.2
+"Indiana Pacers","IND",1
+"Minnesota Timberwolves","MIN",0.5
 "New Orleans Pelicans","NO",0.4
-"Houston Rockets","HOU",-0.5
+"Houston Rockets","HOU",-0.3
+"New York Knicks","NY",-0.6
 "Cleveland Cavaliers","CLE",-0.8
-"New York Knicks","NY",-0.8
 "Golden State Warriors","GS",-1
-"LA Clippers","LAC",-1.1
 "Washington Wizards","WSH",-1.1
-"Chicago Bulls","CHI",-1.2
+"LA Clippers","LAC",-1.2
+"Chicago Bulls","CHI",-1.4
 "Memphis Grizzlies","MEM",-1.4
 "Orlando Magic","ORL",-1.7
-"Portland Trail Blazers","POR",-2
+"Portland Trail Blazers","POR",-2.1
 "Brooklyn Nets","BKN",-2.3
 "Sacramento Kings","SAC",-2.3
 "Milwaukee Bucks","MIL",-3
 "Charlotte Hornets","CHA",-3.5
-"Utah Jazz","UTAH",-3.5
+"Utah Jazz","UTAH",-3.8

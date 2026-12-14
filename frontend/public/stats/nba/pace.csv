@@ -1,31 +1,31 @@
 "team","abbreviation","pace"
-"Miami Heat","MIA",103.8
 "Atlanta Hawks","ATL",103.6
 "Chicago Bulls","CHI",103.5
+"Miami Heat","MIA",103.5
 "New Orleans Pelicans","NO",102.6
 "Indiana Pacers","IND",102.4
-"Minnesota Timberwolves","MIN",102.4
 "Portland Trail Blazers","POR",102.3
-"Milwaukee Bucks","MIL",102
+"Minnesota Timberwolves","MIN",102.2
+"Milwaukee Bucks","MIL",102.1
+"Utah Jazz","UTAH",102.1
 "Cleveland Cavaliers","CLE",101.9
 "Dallas Mavericks","DAL",101.7
+"Los Angeles Lakers","LAL",101.6
 "Sacramento Kings","SAC",101.6
-"Golden State Warriors","GS",101
+"Golden State Warriors","GS",101.1
+"LA Clippers","LAC",100.9
 "Oklahoma City Thunder","OKC",100.9
 "San Antonio Spurs","SA",100.8
-"Denver Nuggets","DEN",100.4
+"Denver Nuggets","DEN",100.7
 "Philadelphia 76ers","PHI",100.4
-"Washington Wizards","WSH",100.4
+"Memphis Grizzlies","MEM",100.3
 "Brooklyn Nets","BKN",100.2
-"Memphis Grizzlies","MEM",100.2
-"Phoenix Suns","PHX",100.2
+"Phoenix Suns","PHX",100.1
+"Washington Wizards","WSH",100.1
+"Houston Rockets","HOU",99.6
 "Toronto Raptors","TOR",99.6
-"Utah Jazz","UTAH",99.6
-"Los Angeles Lakers","LAL",99.4
 "Detroit Pistons","DET",99
 "Boston Celtics","BOS",98.6
-"LA Clippers","LAC",98.6
 "Orlando Magic","ORL",98.5
 "New York Knicks","NY",98.1
-"Houston Rockets","HOU",97.4
-"Charlotte Hornets","CHA",97.1
+"Charlotte Hornets","CHA",97
