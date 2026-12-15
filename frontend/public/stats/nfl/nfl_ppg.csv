@@ -1,33 +1,33 @@
 "team","abbreviation","ppg"
-"San Francisco 49ers","SF",30.8
+"San Francisco 49ers","SF",30.5
+"Buffalo Bills","BUF",30
 "Dallas Cowboys","DAL",29.6
-"Buffalo Bills","BUF",29.2
-"Detroit Lions","DET",28.6
-"Jacksonville Jaguars","JAX",27.8
-"Chicago Bears","CHI",27.3
-"Cincinnati Bengals","CIN",27.3
-"Carolina Panthers","CAR",25.8
-"Kansas City Chiefs","KC",24.8
-"Houston Texans","HOU",24.6
-"Las Vegas Raiders","LV",24.3
-"Los Angeles Rams","LAR",23.7
-"New York Giants","NYG",23.6
+"Detroit Lions","DET",28.8
+"Carolina Panthers","CAR",27.8
+"Jacksonville Jaguars","JAX",27.7
+"Chicago Bears","CHI",27.5
+"Cincinnati Bengals","CIN",27.5
+"Kansas City Chiefs","KC",24.5
+"Houston Texans","HOU",24.2
+"Seattle Seahawks","SEA",24.2
+"Green Bay Packers","GB",23.8
+"Las Vegas Raiders","LV",23.8
 "Denver Broncos","DEN",23.5
-"Seattle Seahawks","SEA",23
-"Green Bay Packers","GB",22.7
+"Baltimore Ravens","BAL",22.8
+"Los Angeles Rams","LAR",22.8
+"Tampa Bay Buccaneers","TB",22.8
+"New York Giants","NYG",22.5
 "New England Patriots","NE",22.4
-"Baltimore Ravens","BAL",22.1
 "Washington Commanders","WSH",22.1
-"Tampa Bay Buccaneers","TB",21.9
-"Pittsburgh Steelers","PIT",21.2
-"New Orleans Saints","NO",20.3
-"New York Jets","NYJ",20.3
-"Philadelphia Eagles","PHI",20.3
-"Tennessee Titans","TEN",20.3
-"Indianapolis Colts","IND",20.1
+"New Orleans Saints","NO",21.5
+"Indianapolis Colts","IND",20.6
+"Tennessee Titans","TEN",20.6
+"New York Jets","NYJ",20.5
+"Pittsburgh Steelers","PIT",20.2
+"Cleveland Browns","CLE",19.6
 "Minnesota Vikings","MIN",19.5
 "Arizona Cardinals","ARI",19
-"Cleveland Browns","CLE",19
-"Atlanta Falcons","ATL",18.9
-"Los Angeles Chargers","LAC",15.8
-"Miami Dolphins","MIA",14.9
+"Philadelphia Eagles","PHI",18.8
+"Atlanta Falcons","ATL",18.5
+"Los Angeles Chargers","LAC",17.8
+"Miami Dolphins","MIA",15.5
