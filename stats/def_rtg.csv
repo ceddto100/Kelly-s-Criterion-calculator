@@ -1,31 +1,31 @@
 "team","abbreviation","def_rtg"
+"Boston Celtics","BOS",104.4
+"Minnesota Timberwolves","MIN",104.8
 "San Antonio Spurs","SA",106.2
-"Boston Celtics","BOS",106.3
-"Minnesota Timberwolves","MIN",106.8
-"Portland Trail Blazers","POR",108.1
-"Detroit Pistons","DET",109.6
+"Detroit Pistons","DET",107.5
+"New York Knicks","NY",108
+"Atlanta Hawks","ATL",108.4
+"Memphis Grizzlies","MEM",108.7
 "Oklahoma City Thunder","OKC",109.6
-"New York Knicks","NY",110.3
-"Atlanta Hawks","ATL",110.6
-"Memphis Grizzlies","MEM",110.7
+"Houston Rockets","HOU",109.9
+"Dallas Mavericks","DAL",110
+"Los Angeles Lakers","LAL",110
+"Orlando Magic","ORL",110.5
+"Portland Trail Blazers","POR",110.5
 "Indiana Pacers","IND",111.5
-"Houston Rockets","HOU",112.1
-"Dallas Mavericks","DAL",112.2
-"Los Angeles Lakers","LAL",112.2
-"Orlando Magic","ORL",112.8
-"Golden State Warriors","GS",114.1
-"Philadelphia 76ers","PHI",114.1
+"Golden State Warriors","GS",111.9
+"Philadelphia 76ers","PHI",112
+"Toronto Raptors","TOR",112.5
+"Miami Heat","MIA",112.6
+"Charlotte Hornets","CHA",112.9
+"Utah Jazz","UTAH",113.4
 "LA Clippers","LAC",114.4
-"Toronto Raptors","TOR",114.6
-"Miami Heat","MIA",114.9
-"Charlotte Hornets","CHA",115.3
-"Denver Nuggets","DEN",115.3
-"Utah Jazz","UTAH",115.6
+"Phoenix Suns","PHX",114.5
 "Cleveland Cavaliers","CLE",115.7
+"Washington Wizards","WSH",115.8
+"Chicago Bulls","CHI",116
+"Brooklyn Nets","BKN",116.4
 "Sacramento Kings","SAC",116.4
-"Phoenix Suns","PHX",116.8
-"Washington Wizards","WSH",118
-"Chicago Bulls","CHI",118.3
-"Brooklyn Nets","BKN",118.7
-"New Orleans Pelicans","NO",119
-"Milwaukee Bucks","MIL",120.5
+"New Orleans Pelicans","NO",116.8
+"Denver Nuggets","DEN",117.4
+"Milwaukee Bucks","MIL",118.4
