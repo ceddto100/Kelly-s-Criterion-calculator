@@ -152,6 +152,6 @@ describe('sport-specific calibration warning',()=>{
     const pm=predictFromCatalog(mlb,{sport:'MLB',home:mlb.teams[0].abbreviation,away:mlb.teams[1].abbreviation});
     expect(pm.warnings[0]).toMatch(/not yet been recalibrated/);
     const pn=predictFromCatalog(nba,{sport:'NBA',home:nba.teams[0].abbreviation,away:nba.teams[1].abbreviation});
-    expect(pn.warnings[0]).toMatch(/learned from closing-line history/);
+    expect(pn.warnings[0]).toMatch(/model's own estimate/);
   });
 });

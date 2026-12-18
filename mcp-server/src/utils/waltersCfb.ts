@@ -25,7 +25,7 @@
  * support; see docs/PREDICTION_MODEL.md before changing a number.
  */
 
-export const WALTERS_CFB_VERSION = 'walters-cfb-2026.11-v2';
+export const WALTERS_CFB_VERSION = 'walters-cfb-2026.12-v3';
 
 export interface WaltersCfbConfig {
   /** Points for the home team; 0 at a neutral site. */
@@ -36,9 +36,9 @@ export interface WaltersCfbConfig {
   bigSpread: number;
   /**
    * How far the posted line may move toward the ratings when pricing a cover
-   * (0 = the market is right, 1 = the ratings alone). The graded 2026 pick log
-   * (191 picks) fit a weight of −0.58 ± 0.42, and STRONG picks went 23-35, so
-   * the old implicit 1 overstated every probability fed to Kelly.
+   * (0 = the market is right, 1 = the ratings alone). Since December 2026 it
+   * is 1: the opponent-adjusted ratings create the edge Kelly sizes. (The
+   * November 2026 value was 0.2, from a pick log that fit −0.58 ± 0.42.)
    */
   marketTrust: number;
   /** Rivalry games are pulled this many points toward a pick'em. */
@@ -81,7 +81,7 @@ export const WALTERS_CFB: WaltersCfbConfig = {
   homeFieldAdvantage: 3.0,
   sigma: { base: 16, knee: 14, slopePerPoint: 0.15 },
   bigSpread: 28,
-  marketTrust: 0.2,
+  marketTrust: 1,
   rivalryPull: 1.0,
   decayRate: 0.85,
   updateResidualCap: 21,
@@ -397,8 +397,8 @@ export function projectWalters(input: WaltersInput, config: WaltersCfbConfig = W
   // Team A covers when margin + spread > 0, i.e. when the true line sits
   // below the market line.
   const pick: Side | null = trueLine < marketSpread ? 'A' : trueLine > marketSpread ? 'B' : null;
-  // The line is the market's estimate; the ratings may move it only by
-  // marketTrust of their disagreement (predictedMargin + marketSpread).
+  // The ratings' disagreement with the line (predictedMargin + marketSpread),
+  // scaled by marketTrust (1 = the ratings' own probability).
   const modelCoverA = normalCdf((predictedMargin + marketSpread) / sigma) * 100;
   const coverProbabilityA = normalCdf((config.marketTrust * (predictedMargin + marketSpread)) / sigma) * 100;
   const pickProbability =

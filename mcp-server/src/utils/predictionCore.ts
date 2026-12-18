@@ -4,7 +4,7 @@ import { buildMatchupInput, buildSlateGame, loadMLBStatsFrom, type MLBStats } fr
 import { projectMLBGame } from './mlb.js';
 
 export type PredictionSport = 'NBA' | 'NFL' | 'NHL' | 'MLB';
-export const MODEL_VERSION = 'csv-2026.11-v2';
+export const MODEL_VERSION = 'csv-2026.12-v3';
 export type CsvTeam = {team: string; abbreviation: string; stats: Record<string, number>};
 export type Catalog = {sport: PredictionSport; teams: CsvTeam[]; updatedAt: string | null; files: string[]; mlb?: MLBStats};
 export type PredictionRequest = {sport: PredictionSport; home: string; away: string; line?: number; gameDate?: string};
@@ -12,7 +12,7 @@ export type Prediction = {
   sport: PredictionSport; home: string; away: string; headline: string; summary: string;
   homeScore?: number; awayScore?: number; margin?: number; total?: number;
   probability?: number; probabilityLabel?: string; pushProbability?: number;
-  /** Model-only cover probability (%) before anchoring to the line; not a proven edge. */
+  /** Model-only cover probability (%) against the line (equals `probability` under model pricing). */
   modelProbability?: number;
   /** Straight-up win probabilities (%), independent of any entered line. */
   homeWinProbability?: number; awayWinProbability?: number; projectedWinner?: string;
@@ -95,10 +95,11 @@ export function predictFromCatalog(catalog: Catalog, request: PredictionRequest)
   if (h.abbreviation === a.abbreviation) throw new Error('Choose two different teams');
   if (request.line !== undefined && !Number.isFinite(request.line)) throw new Error('Invalid line');
   if ((catalog.sport==='MLB'||catalog.sport==='NHL') && request.line !== undefined && request.line < 0) throw new Error('Game totals must be non-negative');
-  // Sport-specific: only NBA/NFL/NHL were recalibrated against past results and closing lines.
   const warnings = [catalog.sport === 'MLB'
     ? 'MLB probabilities have not yet been recalibrated against historical outcomes or closing lines.'
-    : 'Projections are calibrated to past results. How far a posted line moves toward the model is learned from closing-line history, so probabilities against a line stay close to it until the model proves an edge.'];
+    : catalog.sport === 'NHL'
+      ? 'Probabilities against a total stay close to the market until the model proves an edge; how far they move is learned from closing-line history.'
+      : 'Probability against a line is the model\'s own estimate from season stats weighted by past results. It is a model view, not a guarantee; size bets with fractional Kelly.'];
   if (!catalog.updatedAt) warnings.push('Snapshot date is unavailable.');
   else if (Date.now() - Date.parse(catalog.updatedAt) > 7 * 86400000) warnings.push('This snapshot is older than seven days; it may describe a previous season.');
   const result: Prediction = {sport:catalog.sport, home:h.team, away:a.team, headline:'',summary:'',drivers:[],warnings,updatedAt:catalog.updatedAt,modelVersion:MODEL_VERSION,source:'CSV',files:catalog.files,inputs:{home:h.stats,away:a.stats}};
@@ -140,7 +141,7 @@ export function predictFromCatalog(catalog: Catalog, request: PredictionRequest)
     required(['ppg','allowed']);
     const hs=h.stats, as=a.stats;
     const common={teamPPG:hs.ppg,teamAllowed:hs.allowed,opponentPPG:as.ppg,opponentAllowed:as.allowed};
-    const stats=catalog.sport==='NBA' ? {...common,teamPace:hs.pace,opponentPace:as.pace,teamOffRtg:hs.off_rtg,teamDefRtg:hs.def_rtg,opponentOffRtg:as.off_rtg,opponentDefRtg:as.def_rtg} : {...common,teamOffYards:hs.off_yards,teamDefYards:hs.def_yards,opponentOffYards:as.off_yards,opponentDefYards:as.def_yards,teamTurnoverDiff:hs.turnover_diff,opponentTurnoverDiff:as.turnover_diff};
+    const stats=catalog.sport==='NBA' ? {...common,teamPace:hs.pace,opponentPace:as.pace,teamOffRtg:hs.off_rtg,teamDefRtg:hs.def_rtg,opponentOffRtg:as.off_rtg,opponentDefRtg:as.def_rtg,teamReboundMargin:hs.rebound_margin,opponentReboundMargin:as.rebound_margin,teamTurnoverMargin:hs.turnover_margin,opponentTurnoverMargin:as.turnover_margin} : {...common,teamOffYards:hs.off_yards,teamDefYards:hs.def_yards,opponentOffYards:as.off_yards,opponentDefYards:as.def_yards,teamTurnoverDiff:hs.turnover_diff,opponentTurnoverDiff:as.turnover_diff};
     const estimate=catalog.sport==='NBA'?estimateBasketballProbability:estimateFootballProbability;
     // Games behind the stats follow the snapshot date (see estimateGamesPlayed).
     const context={asOf:catalog.updatedAt ?? undefined};
@@ -149,21 +150,20 @@ export function predictFromCatalog(catalog: Catalog, request: PredictionRequest)
     result.margin=p.predictedMargin;result.probability=p.probability;
     // Straight-up win probability = P(home margin > 0), independent of any line.
     setWinProbabilities(result, straightUp.probability, p.predictedMargin>=0);
-    // A line turns the probability into a COVER probability, anchored to that
-    // line as the market's estimate; label it so it never reads as a claim.
+    // A line turns the probability into the model's COVER probability at that line.
     result.probabilityLabel=request.line===undefined ? h.team+' (home) win probability' : h.team+' cover probability at '+(request.line>0?'+':'')+request.line;
     result.headline=result.projectedWinner+' projected to win by '+Math.abs(p.predictedMargin).toFixed(1);
     result.summary='Projected margin with home advantage, using the selected snapshot.';
     const sample=p.gamesPlayed===null ? '' : ' (~'+Math.round(p.gamesPlayed)+' games in, weight '+p.evidenceWeight.toFixed(2)+')';
     result.drivers=catalog.sport==='NBA'
-      ?['The full offensive and defensive efficiency gap is compared at the same expected pace.','Early-season gaps are regressed toward average until the sample grows'+sample+'.','Shooting, rebounds and turnovers are shown in stats, without counting them again.']
-      :['Scoring differential (80%) and yardage differential (20%) form the matchup gap.','The gap is regressed toward average until the sample grows'+sample+'.','Season turnover totals receive no extra bonus without a games-played denominator.'];
+      ?['The offensive and defensive efficiency gap is compared at the same expected pace.','Rebound margin (0.23 pts per rebound) and turnover margin (0.31 pts per turnover) add the extra possessions they create.','Early-season gaps are regressed toward average until the sample grows'+sample+'. FG% and three-point stats are already inside efficiency.']
+      :['Net points (0.92 per point) and net yards (0.29 per 15 yards) form the matchup gap, as fitted on 2010-2026 games.','The gap is regressed toward average until the sample grows'+sample+'.','Turnover differential showed no stable signal in past games and gets no extra weight.'];
     if(request.line!==undefined){
       result.modelProbability=p.modelProbability;
       const trust=p.marketTrust ?? 0;
-      result.drivers.push(trust>0
-        ? 'Cover probability starts from the line and moves '+Math.round(100*trust)+'% of the way toward the model, the share its history against closing lines supports.'
-        : 'Against closing lines this model has shown no reliable edge yet, so the cover probability stays at the line; the model alone says '+p.modelProbability.toFixed(1)+'%. Its trust is re-learned weekly from new results.');
+      result.drivers.push(trust>=1
+        ? 'Cover probability is the model\'s own: projected margin against the line, σ '+p.sigma+'. The gap to the price is the edge Kelly sizes.'
+        : 'Cover probability starts from the line and moves '+Math.round(100*trust)+'% of the way toward the model; the model alone says '+p.modelProbability.toFixed(1)+'%.');
     }
   }
   return JSON.parse(JSON.stringify(result)) as Prediction;

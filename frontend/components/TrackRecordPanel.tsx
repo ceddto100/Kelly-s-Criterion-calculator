@@ -74,7 +74,7 @@ export function TrackRecordPanel({endpoint,title,tag,explain,emptyText='The firs
       <div className="tr-body">
         <div className="tr-trend"><small>Profit over time · {data.settled} graded bets · avg bet {money(data.avgStake)}</small><Sparkline points={data.profitTrend} format={v=>money(v,true)}/>
           {data.bySport.length>0&&<div className="tr-sports">{data.bySport.map(s=><span key={s.sport}><b>{s.sport}</b> <i className={s.profit>=0?'tr-pos':'tr-neg'}>{money(s.profit,true)}</i></span>)}</div>}
-          {data.gapPicks&&<div className="tr-gap" title="Every lean with a green gap (model +3 or more over the market) is logged at a flat 5% of bankroll.">
+          {data.gapPicks&&<div className="tr-gap" title="Every lean with a green gap (model +3 or more over the market) is logged with half Kelly, capped at 5% of bankroll.">
             <small>Gap picks</small>
             <span><b>{data.gapPicks.wins}-{data.gapPicks.losses}{data.gapPicks.pushes?`-${data.gapPicks.pushes}`:''}</b>{data.gapPicks.settled?` · ${data.gapPicks.winRate}%`:''} · <i className={data.gapPicks.units>=0?'tr-pos':'tr-neg'}>{signed(data.gapPicks.units,'u')}</i>{data.gapPicks.pending?` · ${data.gapPicks.pending} pending`:''}</span>
           </div>}

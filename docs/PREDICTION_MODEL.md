@@ -1,4 +1,60 @@
-# Prediction model — November 2026 recalibration
+# Prediction model
+
+## December 2026: the model creates the edge (NBA, NFL, CFB)
+
+NBA, NFL and college football bets are priced on **the model's own probability** again: `P(cover) = Φ((projected margin + spread) / σ)` against the posted line. The gap between that and the price's break-even is the edge, and fractional Kelly sizes it. NHL totals are unchanged: they keep the market-anchored `marketTrust` the weekly calibration learns. MLB already used its own probabilities and is unchanged.
+
+### Stat weights, refitted
+
+Each weight is a least-squares fit of the final margin on the season-to-date stats both teams had **before** the game (walk-forward, no look-ahead), shrunk by games played as before (`k(n) = n / (n + priorGames)`).
+
+**NBA:** 9,445 games, 2018-19 to 2026-27, from sportsdataverse team box scores. Residual SD 13.9.
+
+| Input | Before | Fitted | Now |
+|---|---|---|---|
+| Net efficiency gap at shared pace | 1.0 | 0.93 ± 0.04 | 0.93 |
+| Rebound margin (per game) | 0 | 0.23 ± 0.06 pts per rebound | 0.23 |
+| Turnover margin (per game) | 0 | 0.31 ± 0.10 pts per turnover | 0.31 |
+| FG%, 3P%, 3P rate | 0 | already inside efficiency (FG% fits negative on top of it) | 0 |
+| Home court | 2.0 | 2.0 ± 0.14 | 2.0 |
+| σ | 14 | 13.9-14.1 | 14 |
+
+Rebounds and turnovers are extra possessions that season efficiency under-credits, so they carry signal beyond net rating. A last-10-games efficiency term also helped (test RMSE 14.39 → 14.32), but the CSVs have no recent-form column.
+
+**NFL:** 4,111 games, 2010-2026, from nflverse scores and team stats.
+
+| Input | Before | Fitted | Now |
+|---|---|---|---|
+| Net points per game | 0.8 | 0.92 ± 0.07 | 0.92 |
+| Net yards per game / 15 | 0.2 | 0.29 ± 0.12 | 0.29 |
+| Net points without yardage | 1.0 | 1.04-1.07 | 1.05 |
+| Turnover margin per game | 0 | 0.23 ± 0.56 (−0.16 since 2018) | 0 |
+| Home field | 1.8 | 1.7 since 2018 | 1.8 |
+| σ | 13 | 13.2-13.5 | 13.5 |
+
+The old weights under-scaled the matchup gap by about 15%. Turnover margin carries no stable signal, so it keeps zero weight.
+
+**CFB (Walters):** `marketTrust` 0.2 → 1, so `pickProbability` is the ratings' own cover probability. The SP+/FPI blend, factors and σ are unchanged; CFBD keeps no weekly SP+/FPI snapshots to refit them.
+
+### What the backtest says about the edge
+
+Against closing lines, no weighting of these season stats beat the market out of sample:
+
+- NBA, 1,238 games (2025-26 and 2026-27) with DraftKings closing lines: 47.9-51.2% against the spread for every variant tried, at any edge threshold (0, 1.5, 3, 5 points). The November 2026 formula and the old `0.5 × net` formula landed in the same range.
+- NFL, 1,673 games (2020-2026), with weights fitted on 2010-2019: 48.8-50.7% for every feature set.
+- `validate.ts` on the production code at −110: NBA 563-579 (49.3%), NFL 1,627-1,609 (50.3%).
+
+Break-even at −110 is 52.4%. The edges the model shows are therefore its own opinion, not a proven market inefficiency. The live record, graded daily, is the test. Model-only probabilities are overconfident against the line (NBA Brier 0.264, NFL 0.261, where a coin flip scores 0.250), so stakes are bounded:
+
+- **Fractional Kelly:** the daily run uses half Kelly (`DAILY_KELLY_FRACTION`).
+- **Stake cap:** no auto-logged bet stakes more than `DAILY_MAX_STAKE_PCT` (default 5%) of the bankroll.
+- **Gap picks:** now Kelly-sized on the model's probability at the real price, capped at `DAILY_GAP_PICK_STAKE_PCT` (default 5%; it used to be a flat stake). A lean that does not beat its price's break-even is not logged, and a game already staked as a regular Kelly pick is not staked again as a gap pick.
+
+The weekly calibration still fits NBA and NFL trust from closing-line history and live tracking. It is informational for those sports and no longer changes their prices.
+
+---
+
+# November 2026 recalibration (superseded for NBA, NFL and CFB pricing)
 
 The prediction board, HTTP API, MCP tools and the daily auto picks share one implementation per sport. No statistical columns were added: every input below is one the updaters already write. What changed is how those stats are weighted and how a projection is turned into a probability against a posted line. Every constant below was checked against past games instead of assumed.
 

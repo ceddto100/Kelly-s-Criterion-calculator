@@ -9,6 +9,7 @@ import {
   SEASON_CALENDAR,
   type FootballLeague,
   type BasketballLeague,
+  type SpreadPricing,
 } from '../config/sportsConfig.js';
 
 // ============================================================================
@@ -322,6 +323,7 @@ export const NFL_CONSTANTS = {
   decayRate: FOOTBALL_CONFIG.NFL.decayRate,
   qbValue: FOOTBALL_CONFIG.NFL.qbValue,
   priorGames: FOOTBALL_CONFIG.NFL.priorGames,
+  pricing: FOOTBALL_CONFIG.NFL.pricing,
   marketTrust: FOOTBALL_CONFIG.NFL.marketTrust,
   marketGapScale: FOOTBALL_CONFIG.NFL.marketGapScale,
 };
@@ -335,6 +337,7 @@ export const NBA_CONSTANTS = {
   leagueAvgPace: BASKETBALL_CONFIG.NBA.leagueAvgPace,
   fgPctPointsMultiplier: BASKETBALL_CONFIG.NBA.scaling.fgPctPointsMultiplier,
   priorGames: BASKETBALL_CONFIG.NBA.priorGames,
+  pricing: BASKETBALL_CONFIG.NBA.pricing,
   marketTrust: BASKETBALL_CONFIG.NBA.marketTrust,
   marketGapScale: BASKETBALL_CONFIG.NBA.marketGapScale,
 };
@@ -344,6 +347,7 @@ export const CFB_CONSTANTS = {
   homeFieldAdvantage: FOOTBALL_CONFIG.CFB.homeFieldAdvantage,
   decayRate: FOOTBALL_CONFIG.CFB.decayRate,
   priorGames: FOOTBALL_CONFIG.CFB.priorGames,
+  pricing: FOOTBALL_CONFIG.CFB.pricing,
   marketTrust: FOOTBALL_CONFIG.CFB.marketTrust,
   marketGapScale: FOOTBALL_CONFIG.CFB.marketGapScale,
 };
@@ -353,6 +357,7 @@ export const CBB_CONSTANTS = {
   homeCourtAdvantage: BASKETBALL_CONFIG.CBB.homeCourtAdvantage,
   decayRate: BASKETBALL_CONFIG.CBB.decayRate,
   priorGames: BASKETBALL_CONFIG.CBB.priorGames,
+  pricing: BASKETBALL_CONFIG.CBB.pricing,
   marketTrust: BASKETBALL_CONFIG.CBB.marketTrust,
   marketGapScale: BASKETBALL_CONFIG.CBB.marketGapScale,
 };
@@ -500,9 +505,8 @@ export function predictedMarginFootball(
   const opponentNetPoints = oppPPG - oppAllowed;
   const haveYards = [stats.teamOffYards, stats.teamDefYards, stats.opponentOffYards, stats.opponentDefYards]
     .every(v => v !== undefined && Number.isFinite(v));
-  // Without yardage, scoring carries yardage's share too (NFL) so the gap keeps
-  // its scale; the legacy college weights are left as they were.
-  const pointsWeight = haveYards || league !== 'NFL' ? weights.points : weights.points + weights.yards;
+  // Without yardage, scoring carries its own fitted points-only weight.
+  const pointsWeight = haveYards ? weights.points : weights.pointsOnly;
   const pointsComponent = (teamNetPoints - opponentNetPoints) * pointsWeight;
 
   let yardsComponent = 0;
@@ -568,8 +572,14 @@ export function predictedMarginBasketball(
   const haveRatings = havePace && ratings.every(v => v !== undefined && Number.isFinite(v) && v > 0);
   const netA = haveRatings ? stats.teamOffRtg! - stats.teamDefRtg! : (teamPPG - teamAllowed) * 100 / paceA;
   const netB = haveRatings ? stats.opponentOffRtg! - stats.opponentDefRtg! : (oppPPG - oppAllowed) * 100 / paceB;
+  // Rebound and turnover margins (per game) carry signal beyond efficiency:
+  // extra possessions the season ratings under-credit (fitted, see config).
+  const pairGap = (a: number | undefined, b: number | undefined) =>
+    a !== undefined && b !== undefined && Number.isFinite(a) && Number.isFinite(b) ? a - b : 0;
+  const reboundGap = pairGap(stats.teamReboundMargin, stats.opponentReboundMargin) * weights.rebounds;
+  const turnoverGap = pairGap(stats.teamTurnoverMargin, stats.opponentTurnoverMargin) * weights.turnovers;
   const k = evidenceWeight(cfg.priorGames, gamesFor(league, context));
-  return k * (netA - netB) * weights.ppgFor * pace / 100;
+  return k * ((netA - netB) * weights.ppgFor * pace / 100 + reboundGap + turnoverGap);
 }
 
 function finishEstimate(
@@ -578,7 +588,7 @@ function finishEstimate(
   homeEdgePoints: number,
   spread: number,
   venue: 'home' | 'away' | 'neutral',
-  constants: { sigma: number; priorGames: number; marketTrust: number; marketGapScale: number },
+  constants: { sigma: number; priorGames: number; pricing: SpreadPricing; marketTrust: number; marketGapScale: number },
   gamesPlayed: number,
   options: ProbabilityOptions | undefined
 ): ProbabilityResult {
@@ -586,9 +596,15 @@ function finishEstimate(
   const predictedMargin = neutralMargin + homeEdge;
   const k = evidenceWeight(constants.priorGames, gamesPlayed);
   const modelProbability = coverProbability(predictedMargin, spread, constants.sigma);
-  const anchored = options?.marketLine === false
+  const posted = options?.marketLine !== false;
+  // 'model' pricing: the model's own number against the line creates the edge
+  // (disagreement = margin + spread, trust 1). 'anchored' moves the line toward
+  // the model by marketTrust only.
+  const anchored = !posted
     ? null
-    : marketAnchoredCover({ predictedMargin, homeEdge, spread, evidenceWeight: k, marketTrust: constants.marketTrust, sigma: constants.sigma, marketGapScale: constants.marketGapScale });
+    : constants.pricing === 'model'
+      ? { probability: modelProbability, disagreement: predictedMargin + spread, trust: 1 }
+      : { ...marketAnchoredCover({ predictedMargin, homeEdge, spread, evidenceWeight: k, marketTrust: constants.marketTrust, sigma: constants.sigma, marketGapScale: constants.marketGapScale }), trust: constants.marketTrust };
   const r2 = (v: number) => Math.round(v * 100) / 100;
   return {
     probability: r2(anchored ? anchored.probability : modelProbability),
@@ -599,15 +615,16 @@ function finishEstimate(
     venue,
     gamesPlayed: Number.isFinite(gamesPlayed) ? Math.round(gamesPlayed * 10) / 10 : null,
     evidenceWeight: Math.round(k * 1000) / 1000,
-    marketTrust: anchored ? constants.marketTrust : null,
+    marketTrust: anchored ? anchored.trust : null,
     disagreement: anchored ? r2(anchored.disagreement) : null,
   };
 }
 
 /**
  * Full probability estimation for football. `probability` is the cover
- * probability anchored to `spread` as a posted line (see marketAnchoredCover);
- * `modelProbability` is the model-only figure. Pass `{marketLine:false}` for a
+ * probability against `spread` as a posted line: the model's own number under
+ * 'model' pricing (NFL/CFB), or anchored to the line (see marketAnchoredCover);
+ * `modelProbability` is always the model-only figure. Pass `{marketLine:false}` for a
  * straight-up or hypothetical question.
  */
 export function estimateFootballProbability(
@@ -642,7 +659,7 @@ export function estimateBasketballProbability(
 }
 
 export interface ProbabilityResult {
-  /** Cover probability (%): market-anchored for a posted line, else model-only. */
+  /** Cover probability (%) to bet on: model-only under 'model' pricing, else market-anchored. */
   probability: number;
   /** Model-only cover probability (%), before anchoring to the line. */
   modelProbability: number;
@@ -654,7 +671,7 @@ export interface ProbabilityResult {
   gamesPlayed: number | null;
   /** k(n) applied to the season gap. */
   evidenceWeight: number;
-  /** Trust weight used to move the line toward the model (null = not anchored). */
+  /** Trust weight used to move the line toward the model (1 = model pricing; null = no line). */
   marketTrust: number | null;
   /** Model-vs-market disagreement in points (null = not anchored). */
   disagreement: number | null;

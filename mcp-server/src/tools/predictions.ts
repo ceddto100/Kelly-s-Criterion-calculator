@@ -29,9 +29,9 @@ export const MODEL_GUIDANCE = {
   modelVersion:MODEL_VERSION,
   source:'CSV',
   scope:'NBA, NFL, NHL and MLB team outcomes. No fabricated stats, news, injuries, odds, trends or betting actions.',
-  calibration:'Constants fitted to past games (NFL 2010-2026, NBA 2022-27, NHL 2025-27; see docs/PREDICTION_MODEL.md). How far a posted line may move toward the model (marketTrust) is re-learned weekly from closing-line results: currently NFL '+CALIBRATION.NFL.marketTrust+', NBA '+CALIBRATION.NBA.marketTrust+', NHL '+CALIBRATION.NHL.marketTrust+' (0 = no proven edge yet).',
-  NBA:'Full offense-minus-defense efficiency gap at the shared pace, regressed by games played: weight n/(n+10). Home edge 2.0, sigma 14. Shooting, rebounds and turnovers are already represented in efficiency.',
-  NFL:'Gap = 0.8 × net scoring + 0.2 × net yardage / 15, regressed by games played: weight n/(n+6). Home edge 1.8, sigma 13. Season turnover totals get no extra bonus without games played.',
+  calibration:'Spread weights fitted to past games (NBA 9,445 games 2018-27, NFL 4,111 games 2010-26; see docs/PREDICTION_MODEL.md). NBA, NFL and CFB bet probabilities are the model\'s own projection against the line, so the model creates the edge Kelly sizes. NHL totals stay market-anchored: marketTrust '+CALIBRATION.NHL.marketTrust+', re-learned weekly from closing-line results.',
+  NBA:'Gap = 0.93 × offense-minus-defense efficiency at the shared pace + 0.23 × rebound margin + 0.31 × turnover margin, regressed by games played: weight n/(n+10). Home edge 2.0, sigma 14. FG% and three-point stats are already inside efficiency.',
+  NFL:'Gap = 0.92 × net scoring + 0.29 × net yardage / 15 (1.05 × net scoring without yardage), regressed by games played: weight n/(n+6). Home edge 1.8, sigma 13.5. Turnover differential showed no stable signal and gets no weight.',
   NHL:'All-situation xG blended across offense and defense for regulation goals (Poisson). A game tied after regulation adds one goal (OT/SO), as totals are graded. Season goalie GSAx is not used (it made backtests worse). Exact over/under/push.',
   MLB:'wRC+ offense anchor, then wOBA/OPS/runs fallbacks. Pitching is blended by expected innings, with existing park/weather/lineup adjustments.',
 };

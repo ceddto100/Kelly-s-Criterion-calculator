@@ -728,9 +728,8 @@ function ProbabilityEstimator({
         const spread = parseFloat(pointSpread);
         if (Number.isNaN(spread)) throw new Error('Invalid spread');
 
-        // The entered spread is treated as the sportsbook line: the cover
-        // probability is anchored to it, so Kelly never sizes off a stats-only
-        // number that backtests showed has no edge against closing lines.
+        // The entered spread is the sportsbook line: the cover probability is
+        // the model's own projection against it, which is what Kelly sizes.
         const estimate = activeSport === CONSTANTS.SPORTS.FOOTBALL
           ? spreadEstimate('football', footballStats, spread, isTeamAHome)
           : spreadEstimate('basketball', basketballStats, spread, isTeamAHome);
