@@ -5,18 +5,16 @@
  * Estimate the probability that Team A covers a posted spread from season-to-
  * date team statistics.
  *
- *   projected margin = home edge + k(n) × raw season gap
- *     NFL raw gap: 0.8 × net points + 0.2 × net yards / 15 (per game)
- *     NBA raw gap: full net-efficiency difference at the shared pace
+ *   projected margin = home edge + k(n) × weighted season gap
+ *     NFL gap: 0.92 × net points + 0.29 × net yards / 15 (per game)
+ *     NBA gap: 0.93 × net efficiency at the shared pace + 0.23 × rebound
+ *              margin + 0.31 × turnover margin
  *     k(n) = n / (n + priorGames)  (NFL 6, NBA 10) regresses small samples
  *
- * The cover probability is anchored to the posted line: the line is the
- * market's estimate and the model may move it only by `marketTrust` of its
- * disagreement, measured after putting both on the same footing. Backtests on
- * 4,063 NFL and 1,203 NBA games found no edge for these stats against closing
- * lines, so unanchored probabilities (the old output) overstated value and
- * oversized Kelly stakes. `result.modelProbability` keeps the model-only
- * figure for reference. Constants: config/sportsConfig.ts; evidence:
+ * The cover probability is the model's own Φ((margin + spread) / σ) against
+ * the posted line ('model' pricing), so the projection creates the edge Kelly
+ * sizes. Weights are fitted on past games (walk-forward season-to-date stats
+ * against final margins). Constants: config/sportsConfig.ts; evidence:
  * docs/PREDICTION_MODEL.md.
  */
 
@@ -454,9 +452,9 @@ export interface ProbabilityOutput {
     venue: 'home' | 'away' | 'neutral';
   };
   result: {
-    /** Cover probability (%) anchored to the posted spread. */
+    /** Cover probability (%) against the posted spread (model's own under model pricing). */
     probability: number;
-    /** Model-only cover probability (%), before anchoring. */
+    /** Model-only cover probability (%). */
     modelProbability: number;
     predictedMargin: number;
     sigma: number;

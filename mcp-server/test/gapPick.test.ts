@@ -55,3 +55,21 @@ describe('selectGapPicks', () => {
     expect(selectGapPicks([])).toEqual([]);
   });
 });
+
+describe('cappedKellyStake', () => {
+  it('sizes fractional Kelly at the real price and caps it', async () => {
+    const { cappedKellyStake } = await import('../src/tools/dailyCalc.js');
+    // 56% at -110: full Kelly 7.6%, half Kelly 3.8% of a $1,000 bankroll.
+    const half = cappedKellyStake(1000, 56, -110, 0.5, 5);
+    expect(half.stakePercentage).toBeCloseTo(3.8, 1);
+    expect(half.stake).toBeCloseTo(38, 0);
+    expect(half.capped).toBe(false);
+    // 70% at -110: half Kelly ~18.5%, capped at 5%.
+    const big = cappedKellyStake(1000, 70, -110, 0.5, 5);
+    expect(big.stakePercentage).toBe(5);
+    expect(big.stake).toBe(50);
+    expect(big.capped).toBe(true);
+    // Below break-even: no stake.
+    expect(cappedKellyStake(1000, 52, -110, 0.5, 5).stake).toBe(0);
+  });
+});

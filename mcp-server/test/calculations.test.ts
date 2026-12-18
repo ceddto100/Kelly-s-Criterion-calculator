@@ -11,8 +11,15 @@ describe('sport model invariants',()=>{
     const reverse={teamPPG:110,teamAllowed:112,opponentPPG:115,opponentAllowed:108};
     expect(basketball(stats)).toBeCloseTo(-basketball(reverse));expect(football(stats)).toBeCloseTo(-football(reverse));
   });
-  it('does not count shooting, rebounds or three-point volume twice',()=>{
-    expect(basketball({...stats,teamFGPct:65,opponentFGPct:35,teamReboundMargin:12,opponentReboundMargin:-12,team3PRate:.6,opponent3PRate:.2})).toBe(basketball(stats));
+  it('does not count shooting or three-point volume twice',()=>{
+    expect(basketball({...stats,teamFGPct:65,opponentFGPct:35,team3PRate:.6,opponent3PRate:.2,team3PPct:45,opponent3PPct:30})).toBe(basketball(stats));
+  });
+  it('adds fitted rebound (0.23) and turnover (0.31) margins per game, shrunk with the gap',()=>{
+    const ctx={gamesPlayed:10}; // k = 0.5
+    const extra=basketball({...stats,teamReboundMargin:4,opponentReboundMargin:-2,teamTurnoverMargin:2,opponentTurnoverMargin:-1},'NBA',ctx)-basketball(stats,'NBA',ctx);
+    expect(extra).toBeCloseTo(0.5*(0.23*6+0.31*3));
+    // One side missing: no rebound/turnover term.
+    expect(basketball({...stats,teamReboundMargin:4},'NBA',ctx)).toBe(basketball(stats,'NBA',ctx));
   });
   it('normalizes unequal pace before comparing efficiencies',()=>{
     expect(basketball({teamPPG:121,teamAllowed:110,opponentPPG:99,opponentAllowed:90,teamPace:110,opponentPace:90})).toBeCloseTo(0);
@@ -24,17 +31,17 @@ describe('sport model invariants',()=>{
   it('does not inflate a lead for turnover totals with unknown exposure',()=>{
     expect(football({...stats,teamTurnoverDiff:30,opponentTurnoverDiff:-30})).toBe(football(stats));
   });
-  it('keeps yardage secondary to scoring (80/20), and lets scoring carry the gap without it',()=>{
+  it('weights scoring 0.92 and yardage 0.29 per 15 yards (fitted), scoring alone 1.05 without yardage',()=>{
     const base={teamPPG:28,teamAllowed:20,opponentPPG:22,opponentAllowed:24};          // net points gap 10
     const full={...base,teamOffYards:380,teamDefYards:320,opponentOffYards:340,opponentDefYards:360}; // net yards gap 80
     const ctx={gamesPlayed:6}; // k = 0.5
-    expect(football(base,'NFL',ctx)).toBeCloseTo(0.5*10);
-    expect(football(full,'NFL',ctx)).toBeCloseTo(0.5*(0.8*10+0.2*80/15));
+    expect(football(base,'NFL',ctx)).toBeCloseTo(0.5*1.05*10);
+    expect(football(full,'NFL',ctx)).toBeCloseTo(0.5*(0.92*10+0.29*80/15));
   });
-  it('keeps the college fallback weight; NBA reaches it after 10 games',()=>{
+  it('keeps the college fallback weight; NBA uses 0.93 of the gap shrunk by games played',()=>{
     // CBB keeps its legacy half weight with no sample-size shrink; the NBA uses
-    // the full gap shrunk by k(n)=n/(n+10), which equals one half at 10 games.
-    expect(basketball(stats,'NBA',{gamesPlayed:10})).toBeCloseTo(basketball(stats,'CBB'));
+    // 0.93 of the gap shrunk by k(n)=n/(n+10), one half at 10 games.
+    expect(basketball(stats,'NBA',{gamesPlayed:10})).toBeCloseTo(0.93*basketball(stats,'CBB'));
     expect(basketball(stats,'CBB',{gamesPlayed:1})).toBeCloseTo(basketball(stats,'CBB',{gamesPlayed:60}));
   });
   it('blends recent scoring conservatively',()=>{
@@ -56,14 +63,14 @@ describe('sample-size shrinkage (fitted on 2010-2026 NFL and 2025-27 NBA results
     expect(evidenceWeight(10,10)).toBeCloseTo(0.5);expect(evidenceWeight(6,18)).toBeCloseTo(0.75);
     expect(evidenceWeight(0,3)).toBe(1);expect(evidenceWeight(10,0)).toBe(0);
     // NBA raw gap here: (8 - (-2)) = 10 points at pace 100
-    expect(basketball(nba,'NBA',{gamesPlayed:10})).toBeCloseTo(5);
-    expect(basketball(nba,'NBA',{gamesPlayed:30})).toBeCloseTo(7.5);
-    // NFL raw gap without yardage: scoring carries the full weight, 8 - (-3) = 11; k(6) = 0.5
-    expect(football(nfl,'NFL',{gamesPlayed:6})).toBeCloseTo(5.5);
+    expect(basketball(nba,'NBA',{gamesPlayed:10})).toBeCloseTo(0.93*5);
+    expect(basketball(nba,'NBA',{gamesPlayed:30})).toBeCloseTo(0.93*7.5);
+    // NFL raw gap without yardage: 8 - (-3) = 11 at the points-only weight 1.05; k(6) = 0.5
+    expect(football(nfl,'NFL',{gamesPlayed:6})).toBeCloseTo(0.5*1.05*11);
   });
   it('lets early-season gaps count for little and late-season gaps for most',()=>{
     expect(basketball(nba,'NBA',{gamesPlayed:2})).toBeLessThan(2);
-    expect(basketball(nba,'NBA',{gamesPlayed:70})).toBeGreaterThan(8.5);
+    expect(basketball(nba,'NBA',{gamesPlayed:70})).toBeGreaterThan(8);
   });
   it('estimates games played from the league calendar',()=>{
     expect(estimateGamesPlayed('NBA','2026-11-23T12:00:00Z')).toBeGreaterThan(14.5);
@@ -100,13 +107,13 @@ describe('market-anchored cover probability',()=>{
     expect(up.probability).toBeGreaterThan(50);expect(up.probability).toBeLessThan(56);
     expect(down.probability).toBeLessThan(50);expect(down.probability).toBeGreaterThan(44);
   });
-  it('separates the model-only probability from the anchored one',()=>{
+  it('prices NBA/NFL lines on the model\'s own probability (model pricing)',()=>{
     const team={teamPPG:120,teamAllowed:105,opponentPPG:108,opponentAllowed:118,teamPace:100,opponentPace:100};
     const r=estimateBasketballProbability(team,-3,'home',true,{gamesPlayed:40});
-    // Whatever trust history assigns (0 = no proven edge), the anchored figure sits
-    // between the line's coin flip and the model's own view.
-    expect(r.modelProbability).toBeGreaterThan(r.probability);expect(r.probability).toBeGreaterThanOrEqual(50);
-    if((r.marketTrust ?? 0)>0) expect(r.probability).toBeGreaterThan(50); else expect(r.probability).toBe(50);
+    // The bet probability is Φ((margin + spread) / σ): the projection creates the edge.
+    expect(r.probability).toBe(r.modelProbability);expect(r.marketTrust).toBe(1);
+    expect(r.probability).toBeCloseTo(coverProbability(r.predictedMargin,-3,14),1);
+    expect(r.disagreement).toBeCloseTo(r.predictedMargin-3,1);
     const su=estimateBasketballProbability(team,0,'home',true,{gamesPlayed:40,marketLine:false});
     expect(su.probability).toBe(su.modelProbability);expect(su.marketTrust).toBeNull();
     const f=estimateFootballProbability({teamPPG:24,teamAllowed:24,opponentPPG:24,opponentAllowed:24},-1.8,'home',true,{gamesPlayed:8});

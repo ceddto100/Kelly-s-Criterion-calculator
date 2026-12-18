@@ -18,7 +18,6 @@
 
 import { z } from 'zod';
 import { getTodaysGames, DailyGame, easternDate } from './gamesOfDay.js';
-import { handleKellyCalculation } from './kelly.js';
 import { handleLogBet } from './betLogging.js';
 import { getNBATeamStats, getNFLTeamStats, getNHLTeamStats, getAllNHLTeams, clearStatsCache } from '../utils/statsLoader.js';
 import { isDatabaseConnected, ensureDatabaseConnection } from '../config/database.js';
@@ -29,6 +28,7 @@ import { evaluateDecision, fairImpliedPct } from '../utils/decision.js';
 import type { ProjectionTrack } from '../models/Projection.js';
 import { priceNHLTotal, priceSpread } from '../utils/marketPricing.js';
 import {
+  calculateKellyStake,
   estimateBasketballProbability,
   estimateFootballProbability,
   normCdf,
@@ -59,15 +59,21 @@ const IMPLIED_ODDS_FALLBACK = -110;
 
 // Gap picks: every lean whose model probability is at least GAP_PICK_MIN_GAP
 // points above the market's fair probability (the green gaps on the Lab's
-// leans panel) is logged, staked flat at GAP_PICK_STAKE_PCT of the bankroll.
+// leans panel) is logged, sized by fractional Kelly on the model's own
+// probability at its real price, capped at GAP_PICK_STAKE_PCT of the bankroll.
 const GAP_PICK_STAKE_PCT = parseFloat(process.env.DAILY_GAP_PICK_STAKE_PCT || '5') || 5;
 export const GAP_PICK_MIN_GAP = parseFloat(process.env.DAILY_GAP_PICK_MIN_GAP || '3') || 3;
+// No single auto-logged bet stakes more than this share of the bankroll,
+// whatever Kelly says: model probabilities can run well past the market's.
+export const MAX_STAKE_PCT = parseFloat(process.env.DAILY_MAX_STAKE_PCT || '5') || 5;
 
 // Version tag stored with every recorded projection so backtests can compare
 // model iterations head-to-head. Bump when the formulas/config change materially.
 // v2 (Nov 2026): games-played shrinkage, market-anchored probabilities, real
 // prices, NHL overtime/shootout goal and push-free probabilities.
-const MODEL_VERSION = 'daily-v2';
+// v3 (Dec 2026): NBA/NFL bet on the model's own probability (refitted stat
+// weights); gap picks Kelly-sized with a stake cap. NHL unchanged.
+const MODEL_VERSION = 'daily-v3';
 
 // ============================================================================
 // TYPES
@@ -466,6 +472,28 @@ function breakEvenFromOdds(odds: number): number {
   return odds < 0 ? (-odds / (-odds + 100)) * 100 : (100 / (odds + 100)) * 100;
 }
 
+/**
+ * Fractional-Kelly stake at a side's own price, capped at `maxPct` of the
+ * bankroll. Zero when the probability does not beat the price's break-even.
+ */
+export function cappedKellyStake(
+  bankroll: number,
+  probabilityPct: number,
+  americanOdds: number,
+  fraction: number,
+  maxPct: number = MAX_STAKE_PCT
+): { stake: number; stakePercentage: number; kellyPercentage: number; capped: boolean } {
+  const k = calculateKellyStake(bankroll, Math.min(99, Math.max(1, probabilityPct)), americanOdds, fraction);
+  const kellyPct = k.hasValue ? Math.max(0, k.stakePercentage) : 0;
+  const pct = Math.min(kellyPct, Math.max(0, maxPct));
+  return {
+    stake: Math.round(bankroll * pct) / 100,
+    stakePercentage: Math.round(pct * 100) / 100,
+    kellyPercentage: kellyPct,
+    capped: kellyPct > pct,
+  };
+}
+
 /** A tracked lean as a loggable candidate (the model's own side and price). */
 export function gapCandidate(
   game: Pick<DailyGame, 'sport' | 'homeTeam' | 'homeAbbr' | 'awayTeam' | 'awayAbbr' | 'gameId'>,
@@ -740,17 +768,9 @@ async function calcGame(
   let stakePercentage = 0;
 
   try {
-    const kellyResult = await handleKellyCalculation({
-      bankroll,
-      probability: pickProbability,
-      americanOdds: pickOdds,
-      fraction: kellyFraction,
-    });
-
-    if (kellyResult.success) {
-      recommendedStake = kellyResult.result.recommendedStake;
-      stakePercentage = kellyResult.result.stakePercentage;
-    }
+    const kelly = cappedKellyStake(bankroll, pickProbability, pickOdds, kellyFraction);
+    recommendedStake = kelly.stake;
+    stakePercentage = kelly.stakePercentage;
   } catch (err) {
     // Non-fatal: Kelly calc failed but we still have the probability
     console.warn(`[DailyCalc] Kelly calc failed for ${label}:`, err);
@@ -1160,16 +1180,9 @@ async function logPicks(
     };
 
     try {
-      const kelly = await handleKellyCalculation({
-        bankroll,
-        probability: Math.min(99, Math.max(1, c.probability)),
-        americanOdds: odds,
-        fraction: kellyFraction,
-      });
-      if (kelly.success) {
-        entry.recommendedStake = Math.max(0, kelly.result.recommendedStake);
-        entry.stakePercentage = Math.max(0, kelly.result.stakePercentage);
-      }
+      const kelly = cappedKellyStake(bankroll, c.probability, odds, kellyFraction);
+      entry.recommendedStake = kelly.stake;
+      entry.stakePercentage = kelly.stakePercentage;
 
       // teamA is always the side being backed; for totals keep home first.
       const backAway = c.pickedSide === 'away';
@@ -1200,7 +1213,9 @@ async function logPicks(
         stakePercentage: entry.stakePercentage,
         actualWager: entry.recommendedStake,
         notes: `${mode === 'all' ? 'Daily auto pick' : 'Random daily pick'} (${today}): ${c.pick} [${c.market}] at ${odds > 0 ? '+' : ''}${odds}` +
-          (c.modelProbability !== undefined ? ` — model ${c.modelProbability.toFixed(1)}%, market-anchored ${c.probability.toFixed(1)}%` : '') +
+          (c.modelProbability !== undefined && Math.abs(c.modelProbability - c.probability) >= 0.1
+            ? ` — model ${c.modelProbability.toFixed(1)}%, market-anchored ${c.probability.toFixed(1)}%`
+            : ` — model ${c.probability.toFixed(1)}%`) +
           (edge > 0 ? '' : ` — no edge at ${odds > 0 ? '+' : ''}${odds}, Kelly stake is $0`),
         tags: [
           'auto',
@@ -1230,33 +1245,50 @@ async function logPicks(
 }
 
 /**
- * Log today's gap picks: every lean with a green gap, each at a flat
- * GAP_PICK_STAKE_PCT of the bankroll on the model's own probability.
+ * Log today's gap picks: every lean with a green gap, sized by fractional
+ * Kelly on the model's own probability at its price, capped at
+ * GAP_PICK_STAKE_PCT of the bankroll. A lean whose probability does not beat
+ * its price's break-even (no Kelly stake) is not logged.
  */
 async function logGapPicks(
   candidates: GapCandidate[],
   userId: string,
   bankroll: number,
+  kellyFraction: number,
   today: string,
   summary: DailyCalcSummary
 ): Promise<void> {
-  const idTags = candidates.map((c) => c.gameIdTag).filter((t): t is string => !!t).map(gapGameTag);
+  const gidTags = candidates.map((c) => c.gameIdTag).filter((t): t is string => !!t);
+  const idTags = [...gidTags.map(gapGameTag), ...gidTags];
   const prior = idTags.length
     ? await BetLog.find({ userId, tags: { $in: idTags } }, { tags: 1 }).lean()
     : [];
-  const picked = new Set<string>(prior.flatMap((b: { tags?: string[] }) => b.tags || []));
+  const priorTags = new Set<string>(prior.flatMap((b: { tags?: string[] }) => b.tags || []));
+  // A game already staked as a regular Kelly pick (its "gid-" tag) is not
+  // staked again as a gap pick: with model pricing the two coincide.
+  const picked = new Set<string>(
+    [...priorTags].concat(gidTags.filter((t) => priorTags.has(t)).map(gapGameTag))
+  );
+  const alreadyBet = selectGapPicks(candidates).filter((c) => c.gameIdTag && priorTags.has(c.gameIdTag));
+  for (const c of alreadyBet) summary.errors.push(`Gap pick ${c.pick}: game already logged as a Kelly pick; not staked twice`);
   const picks = selectGapPicks(candidates, picked);
   summary.gapPicks = [];
   if (!picks.length) {
     summary.errors.push(`Gap picks: no new lined game with a gap of +${GAP_PICK_MIN_GAP} or more for ${today}`);
     return;
   }
-  const stake = Math.round(bankroll * GAP_PICK_STAKE_PCT) / 100;
   const fmt = (o: number) => (o > 0 ? `+${o}` : `${o}`);
+  const maxPct = Math.min(GAP_PICK_STAKE_PCT, MAX_STAKE_PCT);
   for (const c of picks) {
     const odds = c.americanOdds ?? IMPLIED_ODDS_FALLBACK;
     const breakEven = breakEvenOf(c);
     const edge = c.probability - breakEven;
+    const kelly = cappedKellyStake(bankroll, c.probability, odds, kellyFraction, maxPct);
+    const stake = kelly.stake;
+    if (!(stake > 0)) {
+      summary.errors.push(`Gap pick ${c.pick}: model ${c.probability.toFixed(1)}% does not beat the ${breakEven.toFixed(1)}% break-even at ${fmt(odds)}; not logged`);
+      continue;
+    }
     const backAway = c.pickedSide === 'away';
     const home = { name: c.homeTeam, abbreviation: c.homeAbbr };
     const away = { name: c.awayTeam, abbreviation: c.awayAbbr };
@@ -1268,7 +1300,7 @@ async function logGapPicks(
       probability: c.probability,
       edge,
       recommendedStake: stake,
-      stakePercentage: GAP_PICK_STAKE_PCT,
+      stakePercentage: kelly.stakePercentage,
       betLogged: false,
       betId: undefined as string | undefined,
       error: undefined as string | undefined,
@@ -1291,11 +1323,11 @@ async function logGapPicks(
         edge,
         bankroll,
         americanOdds: odds,
-        kellyFraction: 0.25,
+        kellyFraction: kellyFraction >= 0.75 ? 1 : kellyFraction >= 0.4 ? 0.5 : 0.25,
         recommendedStake: stake,
-        stakePercentage: GAP_PICK_STAKE_PCT,
+        stakePercentage: kelly.stakePercentage,
         actualWager: stake,
-        notes: `Daily gap pick (${today}): ${c.pick} [${c.market}] at ${fmt(odds)} — model ${c.modelProbability!.toFixed(1)}% vs market ${c.marketProbability.toFixed(1)}% (gap +${c.gap.toFixed(1)}), needs ${breakEven.toFixed(1)}%. Flat ${GAP_PICK_STAKE_PCT}% stake.`,
+        notes: `Daily gap pick (${today}): ${c.pick} [${c.market}] at ${fmt(odds)} — model ${c.modelProbability!.toFixed(1)}% vs market ${c.marketProbability.toFixed(1)}% (gap +${c.gap.toFixed(1)}), needs ${breakEven.toFixed(1)}%. ${kellyFraction} Kelly: ${kelly.stakePercentage.toFixed(2)}% of bankroll${kelly.capped ? ` (capped at ${maxPct}%; Kelly said ${kelly.kellyPercentage.toFixed(1)}%)` : ''}.`,
         tags: [
           'auto',
           'gap-pick',
@@ -1316,7 +1348,7 @@ async function logGapPicks(
     }
     summary.gapPicks.push(entry);
   }
-  console.log(`[DailyCalc] Gap picks logged (${summary.gapPicks.filter((p) => p.betLogged).length}): ${summary.gapPicks.map((p) => `${p.pick} (gap +${p.gap.toFixed(1)})`).join(', ')} at $${stake.toFixed(2)} each`);
+  console.log(`[DailyCalc] Gap picks logged (${summary.gapPicks.filter((p) => p.betLogged).length}): ${summary.gapPicks.map((p) => `${p.pick} (gap +${p.gap.toFixed(1)}) $${p.recommendedStake.toFixed(2)}`).join(', ')}`);
 }
 
 // ============================================================================
@@ -1518,7 +1550,7 @@ export async function runDailyCalculations(options: DailyCalcOptions = {}): Prom
   await finishRandomPicks();
   if (gapCollector && userId) {
     try {
-      await logGapPicks(gapCollector, userId, bankroll, today, summary);
+      await logGapPicks(gapCollector, userId, bankroll, kellyFraction, today, summary);
     } catch (err) {
       summary.errors.push(`Gap pick failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -1585,7 +1617,7 @@ export const runDailyCalcInputSchema = z.object({
   gapPick: z
     .boolean()
     .optional()
-    .describe('Log every lean with a green model-vs-market gap (+3 or more) as a flat 5%-of-bankroll bet, once per game. Defaults to true.'),
+    .describe('Log every lean with a green model-vs-market gap (+3 or more) as a fractional-Kelly bet (capped at 5% of bankroll), once per game. Defaults to true.'),
 });
 
 export async function handleRunDailyCalc(

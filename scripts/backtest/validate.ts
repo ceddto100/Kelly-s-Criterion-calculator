@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { estimateBasketballProbability, estimateFootballProbability, coverProbability, normCdf } from '../../mcp-server/src/utils/calculations.ts';
 import { calculateNHLProjection } from '../../mcp-server/src/utils/nhl.ts';
 import { priceSpread } from '../../mcp-server/src/utils/marketPricing.ts';
+import { WALTERS_CFB } from '../../mcp-server/src/utils/waltersCfb.ts';
 
 const data = JSON.parse(readFileSync(process.argv[2] ?? 'scripts/backtest/.cache/backtest.json', 'utf8'));
 const BREAK_EVEN = 100 * 110 / 210;
@@ -107,5 +108,6 @@ console.log(`\nCFB Walters (${data.cfb.length} graded logged picks)`);
   const inv = (p: number) => { let lo = -8, hi = 8; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (normCdf(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; };
   const ys = data.cfb.map((r: any) => (r.win ? 1 : 0));
   scores('OLD stated probabilities', data.cfb.map((r: any) => r.p), ys);
-  scores('NEW anchored (trust 0.2)', data.cfb.map((r: any) => 100 * normCdf(0.2 * inv(r.p / 100))), ys);
+  const t = WALTERS_CFB.marketTrust;
+  scores(`NEW (trust ${t})`, data.cfb.map((r: any) => 100 * normCdf(t * inv(r.p / 100))), ys);
 }
