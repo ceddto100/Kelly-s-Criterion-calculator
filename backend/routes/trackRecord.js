@@ -16,6 +16,15 @@ const { fetchScoreboard } = require('../scrapers/dailyGames');
 
 const router = express.Router();
 
+// Fresh start: the public Founder's Track Record counts only bets logged on or
+// after this Eastern date (the December 2026 model change). Older bets stay in
+// the admin's Bets tab; set TRACK_RECORD_SINCE (YYYY-MM-DD) to move the start.
+const TRACK_RECORD_SINCE = process.env.TRACK_RECORD_SINCE || '2026-12-19';
+function trackRecordStart() {
+  const t = Date.parse(`${TRACK_RECORD_SINCE}T05:00:00Z`); // midnight US Eastern (EST)
+  return Number.isFinite(t) ? new Date(t) : new Date(0);
+}
+
 const SPORT_LABELS = {
   football: 'NFL', nfl: 'NFL', basketball: 'NBA', nba: 'NBA', hockey: 'NHL', nhl: 'NHL',
   baseball: 'MLB', mlb: 'MLB', cfb: 'CFB', ncaaf: 'CFB', cbb: 'CBB', ncaab: 'CBB', wnba: 'WNBA',
@@ -276,13 +285,13 @@ router.get('/', asyncHandler(async (_req, res) => {
 
   const ids = await adminIds();
   const bets = ids.length
-    ? await BetLog.find({ userId: { $in: ids }, 'outcome.result': { $ne: 'cancelled' } })
+    ? await BetLog.find({ userId: { $in: ids }, createdAt: { $gte: trackRecordStart() }, 'outcome.result': { $ne: 'cancelled' } })
         .select('matchup.sport matchup.teamA.name matchup.teamB.name estimation.betType estimation.totalSide estimation.pointSpread actualWager outcome.result outcome.payout outcome.settledAt createdAt tags')
         .lean()
     : [];
 
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, updatedAt: new Date().toISOString(), ...summarize(bets) });
+  res.json({ success: true, updatedAt: new Date().toISOString(), since: TRACK_RECORD_SINCE, ...summarize(bets) });
 }));
 
 // GET /api/track-record/leans — public, read-only.

@@ -22,6 +22,8 @@ import cron from 'node-cron';
 
 // Database connection
 import { connectToDatabase, ensureDatabaseConnection, isDatabaseConnected } from './config/database.js';
+import { BetLog } from './models/BetLog.js';
+import { User } from './models/User.js';
 
 // Initialize Gemini (if configured)
 import { isGeminiConfigured, initializeGemini } from './config/gemini.js';
@@ -1011,6 +1013,40 @@ app.post('/api/daily-calcs', async (req: Request, res: Response) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('[HTTP] /api/daily-calcs error:', message);
+    res.status(500).json({ success: false, error: message });
+  }
+});
+
+/**
+ * POST /api/admin/purge-founder-bets
+ * Permanently delete the admin's bet logs created before `before`
+ * (YYYY-MM-DD, midnight US Eastern; default 2026-12-19), for a fresh
+ * Founder's Track Record. Dry run unless the body has `confirm: true`.
+ * Only the admin account's bets are touched; projections (Model Leans) stay.
+ * Headers: x-admin-key (required; ADMIN_KEY must be configured)
+ */
+app.post('/api/admin/purge-founder-bets', async (req: Request, res: Response) => {
+  if (!isAuthorized(req)) {
+    res.status(401).json({ success: false, error: 'Unauthorized' });
+    return;
+  }
+  try {
+    const before = String(req.body?.before || process.env.TRACK_RECORD_SINCE || '2026-12-19');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) throw new Error('before must be YYYY-MM-DD');
+    const cutoff = new Date(`${before}T05:00:00Z`);
+    await ensureDatabaseConnection();
+    const email = process.env.ADMIN_EMAIL || 'cartercedrick35@gmail.com';
+    const admin = await User.findOne({ email });
+    if (!admin) throw new Error('Admin user not found');
+    const ids = [admin.identifier, String(admin._id)].filter(Boolean);
+    const filter = { userId: { $in: ids }, createdAt: { $lt: cutoff } };
+    const matched = await BetLog.countDocuments(filter);
+    const confirm = req.body?.confirm === true;
+    const deleted = confirm ? (await BetLog.deleteMany(filter)).deletedCount : 0;
+    console.log(`[HTTP] purge-founder-bets before ${before}: matched ${matched}, deleted ${deleted}${confirm ? '' : ' (dry run)'}`);
+    res.json({ success: true, before, cutoff: cutoff.toISOString(), matched, deleted, dryRun: !confirm });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
     res.status(500).json({ success: false, error: message });
   }
 });

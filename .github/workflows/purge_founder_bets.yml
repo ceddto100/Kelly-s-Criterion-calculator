@@ -1,0 +1,45 @@
+name: Purge old Founder bets (fresh start)
+
+# Manual only. Permanently deletes the admin account's bet logs created before
+# the chosen date, so the Founder's Track Record starts fresh. Model Leans
+# (projections) are not touched. Leave "confirm" empty for a dry run that only
+# counts; type DELETE to actually delete.
+#
+# Uses the same secrets as Daily Auto Picks: MCP_SERVER_URL and ADMIN_KEY.
+
+on:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: 'Delete bets logged before this date (YYYY-MM-DD, US Eastern)'
+        default: '2026-12-19'
+      confirm:
+        description: 'Type DELETE to delete permanently (empty = dry run)'
+        default: ''
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake server
+        env:
+          MCP_SERVER_URL: ${{ secrets.MCP_SERVER_URL }}
+        run: |
+          for i in $(seq 1 10); do
+            out=$(curl -fsS --max-time 60 "$MCP_SERVER_URL/health" || true)
+            echo "$out" | grep -q '"database":"connected"' && exit 0
+            sleep 20
+          done
+          echo "Server never reported a database connection"; exit 1
+      - name: Purge
+        env:
+          MCP_SERVER_URL: ${{ secrets.MCP_SERVER_URL }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          BEFORE: ${{ github.event.inputs.before }}
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          body=$(node -e 'process.stdout.write(JSON.stringify({before: process.env.BEFORE, confirm: process.env.CONFIRM === "DELETE"}))')
+          echo "Request: $body"
+          curl -fsS --max-time 120 -X POST "$MCP_SERVER_URL/api/admin/purge-founder-bets" \
+            -H "Content-Type: application/json" -H "x-admin-key: $ADMIN_KEY" -d "$body"
+          echo

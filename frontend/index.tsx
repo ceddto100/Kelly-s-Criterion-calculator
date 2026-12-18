@@ -2402,7 +2402,7 @@ function App() {
             </div>
 
             <section ref={activeTabContentRef} className="active-tab-content">
-              {activeTab === CONSTANTS.TABS.PREDICTIONS && <Suspense fallback={<p role="status">Loading predictions…</p>}><PredictionHub /></Suspense>}
+              {activeTab === CONSTANTS.TABS.PREDICTIONS && <Suspense fallback={<p role="status">Loading predictions…</p>}><PredictionHub isAuthenticated={!!authUser} authLoading={authLoading} onSignIn={handleLoginRequired} /></Suspense>}
               {activeTab === CONSTANTS.TABS.KELLY && (
                 <KellyCalculator
                   probability={probability}
