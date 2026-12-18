@@ -1,18 +1,18 @@
 "team","abbreviation","times_shorthanded"
-"St. Louis Blues","STL",2.8
-"Dallas Stars","DAL",2.91
-"Columbus Blue Jackets","CBJ",2.91
+"St. Louis Blues","STL",2.81
+"Dallas Stars","DAL",2.85
+"Columbus Blue Jackets","CBJ",2.88
 "Winnipeg Jets","WPG",3.03
-"Toronto Maple Leafs","TOR",3.17
+"Toronto Maple Leafs","TOR",3.11
 "New York Islanders","NYI",3.21
-"Detroit Red Wings","DET",3.24
-"Chicago Blackhawks","CHI",3.26
+"Detroit Red Wings","DET",3.21
 "New Jersey Devils","NJD",3.26
+"Chicago Blackhawks","CHI",3.26
 "Nashville Predators","NSH",3.29
-"Pittsburgh Penguins","PIT",3.29
-"Washington Capitals","WSH",3.35
-"Calgary Flames","CGY",3.37
-"Seattle Kraken","SEA",3.47
+"Washington Capitals","WSH",3.31
+"Calgary Flames","CGY",3.36
+"Seattle Kraken","SEA",3.39
+"Pittsburgh Penguins","PIT",3.4
 "New York Rangers","NYR",3.57
 "Buffalo Sabres","BUF",3.59
 "Minnesota Wild","MIN",3.69
@@ -20,14 +20,14 @@
 "Colorado Avalanche","COL",3.71
 "Anaheim Ducks","ANA",3.72
 "Vancouver Canucks","VAN",3.76
+"Carolina Hurricanes","CAR",3.79
 "Philadelphia Flyers","PHI",3.81
 "Edmonton Oilers","EDM",3.81
 "Montreal Canadiens","MTL",3.89
-"Carolina Hurricanes","CAR",3.91
-"Los Angeles Kings","LAK",3.97
-"Boston Bruins","BOS",4.09
-"Tampa Bay Lightning","TBL",4.12
-"Utah Mammoth","UTA",4.14
+"Los Angeles Kings","LAK",4.03
+"Boston Bruins","BOS",4.06
+"Tampa Bay Lightning","TBL",4.09
+"Utah Mammoth","UTA",4.11
 "San Jose Sharks","SJS",4.26
 "Florida Panthers","FLA",4.29
 "Ottawa Senators","OTT",4.39

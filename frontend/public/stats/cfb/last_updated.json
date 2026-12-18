@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T03:52:28.569Z",
+  "updatedAt": "2026-12-18T17:22:51.621Z",
   "season": 2026,
   "seasonType": "postseason",
   "week": 1,
@@ -11,9 +11,9 @@
   "ratingsUpdatedAt": "2026-12-15T09:27:05.913Z",
   "poll": "Playoff Committee Rankings, week 15",
   "apiCalls": 3,
-  "picksPending": 6,
+  "picksPending": 7,
   "picksLogged": 280,
-  "modelVersion": "walters-cfb-2026.11-v2",
+  "modelVersion": "walters-cfb-2026.12-v3",
   "venueElevationUnit": "meters",
   "sources": [
     "CollegeFootballData.com API: games, betting lines, rankings, SP+ and FPI ratings, venues, teams"
