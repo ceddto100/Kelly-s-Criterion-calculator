@@ -237,3 +237,11 @@ body::after {content:'';position:fixed;inset:-80px;z-index:-1;pointer-events:non
 .tr-gap small {text-transform:uppercase;letter-spacing:.08em;font-size:10px;color:#8a9aa1;}
 .tr-gap i {font-style:normal;font-weight:700;}
 .tr-gap-tag {font-style:normal;font-size:9px;font-weight:700;letter-spacing:.08em;margin-left:6px;padding:1px 5px;border-radius:4px;background:#7fd8c6;color:#0b0b0c;vertical-align:middle;}
+
+/* Signed-out visitors see Top Picks and Model Leans blurred behind a sign-in prompt. */
+.signin-blur {position:relative;min-width:0;border-radius:18px;overflow:hidden;}
+.signin-blur-content {filter:blur(7px);pointer-events:none;user-select:none;}
+.signin-blur-overlay {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(6,14,20,.35);color:#f1f6f7;}
+.signin-blur-overlay strong {font-size:1.15rem;}
+.signin-blur-btn {border:0;border-radius:999px;padding:10px 20px;background:#c5f36b;color:#0b1a12;font-weight:700;cursor:pointer;}
+.signin-blur-btn:focus-visible {outline:3px solid #e0ffa6;outline-offset:4px;}

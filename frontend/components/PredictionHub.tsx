@@ -35,14 +35,28 @@ function FounderTrackRecord() {
     endpoint="/api/track-record"
     title="Founder's Track Record"
     tag="REAL BETS"
-    explain="These are the Betgistics founder's own logged bets, made with the method above and graded automatically from final scores. They aren't your bets, and they aren't picks to copy."
+    explain="These are the Betgistics founder's own logged bets, made with the method above and graded automatically from final scores. The record restarted fresh on December 19, 2026 with the updated model. They aren't your bets, and they aren't picks to copy."
     footer="Past results don't predict future results. Even a disciplined approach has losing stretches — only bet what you can afford to lose."
   />;
 }
 
 const initials=(name:string)=>name.split(' ').map(w=>w[0]).slice(-2).join('');
 
-export default function PredictionHub() {
+/** Shows its content blurred, with a sign-in prompt, to signed-out visitors. */
+function SignInBlur({locked,label,onSignIn,children}:{locked:boolean;label:string;onSignIn?:()=>void;children:React.ReactNode}) {
+  // inert keeps the blurred links and buttons out of the tab order (set via ref: React 18 has no inert prop).
+  const hide=React.useCallback((el:HTMLDivElement|null)=>{if(el) el.setAttribute('inert','');},[]);
+  if(!locked) return <>{children}</>;
+  return <div className="signin-blur">
+    <div className="signin-blur-content" aria-hidden="true" ref={hide}>{children}</div>
+    <div className="signin-blur-overlay"><span className="eyebrow">MEMBERS ONLY</span><strong>Sign in to see {label}</strong><button type="button" className="signin-blur-btn" onClick={onSignIn}>Sign in — it's free</button></div>
+  </div>;
+}
+
+type HubProps = {isAuthenticated?: boolean; authLoading?: boolean; onSignIn?: () => void};
+
+export default function PredictionHub({isAuthenticated=false,authLoading=false,onSignIn}: HubProps = {}) {
+  const locked=!authLoading&&!isAuthenticated;
   const [sport,setSport]=useState<PredictionSport>('NBA');
   const hiddenSports=useHiddenSports();
   const visibleSports=SPORTS.filter(s=>!hiddenSports.includes(s.key));
@@ -109,10 +123,10 @@ export default function PredictionHub() {
           {prediction.probability!==undefined&&(prediction.homeWinProbability===undefined||line.trim()!=='')&&<div className="probability-read"><div><span>{prediction.probabilityLabel}</span><strong>{prediction.probability.toFixed(1)}%</strong></div><div className="probability-track" aria-hidden="true"><span style={{width:prediction.probability+'%'}}/></div>{!!prediction.pushProbability&&<small>Push at this line: {prediction.pushProbability.toFixed(1)}%</small>}{prediction.modelProbability!==undefined&&Math.abs(prediction.modelProbability-prediction.probability)>=0.1&&<small>Model alone: {prediction.modelProbability.toFixed(1)}%; the bettable number stays closer to the market for this sport.</small>}</div>}
           <details className="model-details"><summary>Why this prediction?</summary><ul>{prediction.drivers.map(d=><li key={d}>{d}</li>)}</ul><p>{prediction.warnings.join(' ')}</p><details><summary>View source statistics</summary><pre>{JSON.stringify(prediction.inputs,(_k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v,2)}</pre></details></details>
           <p className="estimate-note">Research-informed estimate · not yet backtested. Outcomes can differ.</p>
-        </> : <TopEdgePicks fallback={<div className="prediction-empty"><span className="empty-orbit" aria-hidden="true">↗</span><span className="eyebrow">LESS GUESSWORK. MORE CONTEXT.</span><h3>Your next read<br/>starts here.</h3><p>Pick two teams. We’ll turn their statistics into an outcome you can explore.</p><div className="empty-steps"><span>Select teams</span><i>→</i><span>See the projection</span><i>→</i><span>Explore why</span></div></div>}/>}
+        </> : <SignInBlur locked={locked} label="today's top picks" onSignIn={onSignIn}><TopEdgePicks fallback={<div className="prediction-empty"><span className="empty-orbit" aria-hidden="true">↗</span><span className="eyebrow">LESS GUESSWORK. MORE CONTEXT.</span><h3>Your next read<br/>starts here.</h3><p>Pick two teams. We’ll turn their statistics into an outcome you can explore.</p><div className="empty-steps"><span>Select teams</span><i>→</i><span>See the projection</span><i>→</i><span>Explore why</span></div></div>}/></SignInBlur>}
       </section>
     </div>
-    <ModelLeans/>
+    <SignInBlur locked={locked} label="the model's leans" onSignIn={onSignIn}><ModelLeans/></SignInBlur>
     <FounderTrackRecord/>
     <section className="insight-tiles" aria-label="Betting with discipline"><article><span className="tile-index">THE EDGE</span><h4>Only bet the gap.</h4><p>When the model's probability beats the sportsbook's implied odds, that's an edge. When it doesn't, passing is the winning move.</p></article><article><span className="tile-index">THE BANKROLL</span><h4>Stake like a pro.</h4><p>Kelly sizing grows your stake when the edge is bigger and shrinks it when it's thin, so no single game sinks your bankroll.</p></article><article><span className="tile-index">THE LONG GAME</span><h4>Track everything.</h4><p>Log every bet. Results only mean something over hundreds of bets, not one weekend.</p></article></section>
   </div>;
