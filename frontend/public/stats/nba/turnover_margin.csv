@@ -2,16 +2,16 @@
 "Toronto Raptors","TOR",3.5
 "Detroit Pistons","DET",3.1
 "Atlanta Hawks","ATL",2.3
+"Philadelphia 76ers","PHI",2.2
 "Oklahoma City Thunder","OKC",2
-"Philadelphia 76ers","PHI",1.9
 "Miami Heat","MIA",1.8
-"Dallas Mavericks","DAL",1.7
 "Los Angeles Lakers","LAL",1.7
 "Phoenix Suns","PHX",1.7
 "Boston Celtics","BOS",1.5
 "Denver Nuggets","DEN",1.5
 "San Antonio Spurs","SA",1.4
-"Indiana Pacers","IND",0.8
+"Dallas Mavericks","DAL",1.3
+"Indiana Pacers","IND",1
 "New Orleans Pelicans","NO",0.6
 "Minnesota Timberwolves","MIN",0.5
 "Houston Rockets","HOU",-0.3
@@ -23,8 +23,8 @@
 "Memphis Grizzlies","MEM",-1.1
 "Chicago Bulls","CHI",-1.2
 "Orlando Magic","ORL",-1.8
-"Portland Trail Blazers","POR",-2.1
 "Brooklyn Nets","BKN",-2.3
+"Portland Trail Blazers","POR",-2.3
 "Sacramento Kings","SAC",-2.6
 "Milwaukee Bucks","MIL",-3.1
 "Utah Jazz","UTAH",-3.5
