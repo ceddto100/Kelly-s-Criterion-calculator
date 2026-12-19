@@ -68,7 +68,7 @@ export default function DecisionPanel({
           <span style={{ color: confColor, fontWeight: 700, textTransform: "uppercase" }}>{decision.confidenceLabel}</span>
         </div>
         <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-          <div style={{ width: `${Math.max(4, decision.confidence)}%`, height: "100%", background: confColor, transition: "width 0.4s ease" }} />
+          <div className="meter-fill" style={{ width: `${Math.max(4, decision.confidence)}%`, height: "100%", background: confColor, transition: "width 0.4s ease" }} />
         </div>
       </div>
 

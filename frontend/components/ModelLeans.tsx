@@ -75,7 +75,7 @@ export function ModelLeans() {
     <span className="result-tag ml-tag">TRACKING · NOT BETS</span>
   </div>;
 
-  if (!data) return <section className="model-leans" aria-busy={!failed}>{header}<p className="tr-explain">{failed ? "Couldn't load the model's leans right now." : 'Loading leans…'}</p></section>;
+  if (!data) return <section className="model-leans" aria-busy={!failed}>{header}<p className="tr-explain">{failed ? "Couldn't load leans." : 'Loading leans…'}</p></section>;
 
   const { record, leans, day } = data;
   const shown = all ? leans : leans.slice(0, SHOW);
@@ -83,18 +83,18 @@ export function ModelLeans() {
 
   return <section className="model-leans" aria-label="Model leans">
     {header}
-    <p className="tr-explain">Every game with a real sportsbook line gets a lean: the side the model alone prefers, next to the market's own fair probability. Nothing is staked and these don't count in the Founder's record. They're graded from final scores so you can see whether the model actually beats the line before it's trusted to make picks.</p>
+    <p className="tr-explain">The side the model prefers on every NBA, NFL and NHL game with a line, graded from final scores. Nothing is staked.</p>
 
     <div className="ml-record">
       <div className="ml-total"><small>Lean record vs. the line</small><strong>{record.wins + record.losses + record.pushes ? wlp(record) : '—'}</strong>
-        <span>{record.winRate !== null ? `${record.winRate}% won` : 'First grades land after tonight’s games'}
-          {record.priced ? ` · at their real prices these needed ${record.priced.breakEven}% to break even (${record.priced.units > 0 ? '+' : ''}${record.priced.units}u over ${record.priced.leans} priced leans)` : ''}
+        <span>{record.winRate !== null ? `${record.winRate}% won` : 'First grades after tonight’s games'}
+          {record.priced ? ` · ${record.priced.breakEven}% to break even · ${record.priced.units > 0 ? '+' : ''}${record.priced.units}u on ${record.priced.leans} priced` : ''}
           {record.since ? ` · since ${dayLabel(record.since)}` : ''}</span></div>
       {record.bySport.length > 0 && <div className="tr-sports">{record.bySport.map(s => <span key={s.sport}>{s.sport}<i>{wlp(s)}</i></span>)}</div>}
     </div>
 
-    {leans.length === 0 ? <p className="tr-empty">No lined games on the board yet. Leans appear once sportsbooks post spreads and totals.</p> : <>
-      <h3 className="ml-sub">{isToday ? "Today's" : day ? dayLabel(day) : 'Latest'} leans <small>{leans.length} games · biggest disagreement with the market first</small></h3>
+    {leans.length === 0 ? <p className="tr-empty">No lines posted yet.</p> : <>
+      <h3 className="ml-sub">{isToday ? "Today's" : day ? dayLabel(day) : 'Latest'} leans <small>{leans.length} games · biggest gap first</small></h3>
       <ul className="ml-list">
         {shown.map(l => {
           const scored = l.home.score !== null && l.away.score !== null;
@@ -109,7 +109,7 @@ export function ModelLeans() {
                 {[l.away, l.home].map((s, i) => <div key={i} className={'tp-team' + (scored && s.score! > (i ? l.away.score! : l.home.score!) ? ' tp-leader' : '')}>
                   <AutoTeamLogo sport={l.sport} name={s.name} abbr="" src={s.logo || null} size={20} />
                   <span className="tp-name">{s.name}</span>
-                  <strong className="tp-score">{s.score ?? '–'}</strong>
+                  <strong key={String(s.score)} className="tp-score">{s.score ?? '–'}</strong>
                 </div>)}
               </div>
               <div className={'tp-clock' + (l.status === 'in_progress' ? ' tp-clock-live' : '')}>{clock(l)}</div>
@@ -122,14 +122,14 @@ export function ModelLeans() {
               <span>Model <b>{l.modelPct.toFixed(1)}%</b></span>
               <span>Market <b>{l.marketPct.toFixed(1)}%</b></span>
               <span>Gap <b className={l.gap >= 3 ? 'tr-pos' : ''}>{l.gap > 0 ? '+' : ''}{l.gap.toFixed(1)}</b></span>
-              {l.odds !== null && l.breakEven !== null && <span title={l.priceFromBook ? 'Price posted by the sportsbook' : 'No price posted yet; standard-vig estimate'}>Price <b>{fmtOdds(l.odds)}</b>{l.priceFromBook ? '' : ' est.'} · needs <b>{l.breakEven.toFixed(1)}%</b></span>}
+              {l.odds !== null && l.breakEven !== null && <span title={l.priceFromBook ? 'Price posted by the sportsbook' : 'Estimated at standard vig'}>Price <b>{fmtOdds(l.odds)}</b>{l.priceFromBook ? '' : ' est.'} · needs <b>{l.breakEven.toFixed(1)}%</b></span>}
             </div>
           </li>;
         })}
       </ul>
       {leans.length > SHOW && <button type="button" className="ml-more" onClick={() => setAll(v => !v)}>{all ? 'Show fewer' : `Show all ${leans.length} leans`}</button>}
     </>}
-    <p className="tp-foot">The gap is the model's edge over the market. For NBA, NFL and college football the model's own number is the bettable one; NHL totals stay closer to the market. Every lean with a green gap (+3 or more) is logged with half Kelly, capped at 5% of bankroll, and graded in the Founder's Track Record. A model edge is not a guaranteed result.</p>
+    <p className="tp-foot">Gap = model minus market. NHL totals are blended toward the market. Gaps of +3 or more are bet as gap picks (half Kelly, max 5% of bankroll) in the Founder's Track Record.</p>
   </section>;
 }
 

@@ -67,7 +67,7 @@ export const SEO: React.FC<SEOProps> = ({
 export const SEO_CONFIG = {
   kelly: {
     title: 'Kelly Criterion Calculator',
-    description: 'Calculate optimal bet sizing using the Kelly Criterion formula. Determine the perfect stake percentage based on your bankroll, odds, and win probability for maximum long-term growth.',
+    description: 'Size bets with the Kelly Criterion from your bankroll, the odds and your win probability.',
     keywords: 'kelly criterion, kelly formula, bet sizing calculator, optimal stake, bankroll management, expected value, kelly percentage, fractional kelly, sports betting math',
     canonical: 'https://betgistics.com/#kelly',
     jsonLd: {
@@ -89,15 +89,15 @@ export const SEO_CONFIG = {
     },
   },
   estimator: {
-    title: 'Probability Estimator - NBA & NFL Betting',
-    description: 'Estimate win probabilities for NBA and NFL games using advanced statistical models. Analyze team matchups with points per game, defensive stats, and historical data to calculate accurate betting odds.',
+    title: 'Probability Estimator - NBA, NFL, NHL & MLB',
+    description: 'Turn team stats and the line into a cover or over/under probability for NBA, NFL, NHL and MLB games.',
     keywords: 'probability estimator, NBA predictions, NFL predictions, win probability calculator, sports betting odds, team statistics, point spread calculator, betting edge calculator',
     canonical: 'https://betgistics.com/#estimator',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'Probability Estimator',
-      description: 'Estimate win probabilities for NBA and NFL games using statistical analysis and team performance data.',
+      description: 'Cover and over/under probabilities for NBA, NFL, NHL and MLB games from team stats.',
       url: 'https://betgistics.com/#estimator',
     },
   },
@@ -141,7 +141,7 @@ export const SEO_CONFIG = {
   },
   stats: {
     title: 'NBA, NFL & NHL Team Statistics',
-    description: 'View live NBA, NFL, and NHL team statistics including PPG, defensive stats, field goal percentages, yards, expected goals, and turnover margins. Real-time data for informed betting analysis.',
+    description: 'NBA, NFL and NHL team statistics: scoring, defense, shooting, yards, expected goals and turnover margins.',
     keywords: 'NBA stats, NFL stats, NHL stats, team statistics, basketball stats, football stats, hockey stats, NBA team rankings, NFL team rankings, NHL team rankings, sports data, live team stats',
     canonical: 'https://betgistics.com/#stats',
     jsonLd: {
@@ -173,7 +173,7 @@ export const SEO_CONFIG = {
   },
   promo: {
     title: 'Sportsbook Promotions & Bonuses',
-    description: 'Discover the latest sportsbook promotions, welcome bonuses, and betting offers from top bookmakers. Maximize your bankroll with exclusive deals.',
+    description: 'Current sportsbook promotions, welcome bonuses and betting offers.',
     keywords: 'sportsbook promos, betting bonuses, welcome bonus, sportsbook offers, betting deals, free bets, deposit bonus',
     canonical: 'https://betgistics.com/#promo',
     jsonLd: {

@@ -48,7 +48,7 @@ function Row({ side, sport, won }: { side: Side; sport: string; won: boolean }) 
   return <div className={'tp-team' + (won ? ' tp-leader' : '')}>
     <AutoTeamLogo sport={sport} name={side.name} abbr={side.abbr} src={side.logo || null} size={22} />
     <span className="tp-name">{side.name}</span>
-    <strong className="tp-score">{side.score ?? '–'}</strong>
+    <strong key={String(side.score)} className="tp-score">{side.score ?? '–'}</strong>
   </div>;
 }
 
@@ -82,7 +82,7 @@ export function TopEdgePicks({ fallback }: { fallback: React.ReactNode }) {
     return () => { active = false; if (timer) clearTimeout(timer); };
   }, []);
 
-  if (!data) return failed ? <>{fallback}</> : <div className="top-picks" aria-busy="true"><p className="tp-note">Loading today's top picks…</p></div>;
+  if (!data) return failed ? <>{fallback}</> : <div className="top-picks" aria-busy="true"><p className="tp-note">Loading top picks…</p></div>;
   if (!data.picks.length) return <>{fallback}</>;
 
   const settled = data.picks.filter(p => p.result);
@@ -101,7 +101,7 @@ export function TopEdgePicks({ fallback }: { fallback: React.ReactNode }) {
       <span className="result-tag">{liveCount ? `${liveCount} LIVE` : settled.length ? `${wins}-${losses}${pushes ? `-${pushes}` : ''}` : 'AUTO-LOGGED'}</span>
     </div>
     <h3 className="tp-title">{isToday ? "Today's" : 'Latest'} sharpest reads.</h3>
-    <p className="tp-note">The model's biggest edges from {isToday ? "today's" : 'the latest'} auto-logged bets, tracked live.</p>
+    <p className="tp-note">Biggest edges from {isToday ? "today's" : 'the latest'} auto-logged bets, live.</p>
     <ul className="tp-list">
       {data.picks.map(p => {
         const scored = p.home.score !== null && p.away.score !== null;
@@ -126,7 +126,7 @@ export function TopEdgePicks({ fallback }: { fallback: React.ReactNode }) {
         </li>;
       })}
     </ul>
-    <p className="tp-foot">Graded automatically from final scores. Not picks to copy — past results don't predict future results.</p>
+    <p className="tp-foot">Graded from final scores.</p>
   </div>;
 }
 

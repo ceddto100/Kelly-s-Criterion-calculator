@@ -87,16 +87,16 @@ export function evaluateDecision(input: DecisionInput): DecisionResult {
 
   if (input.dataCompleteness < DECISION_CONFIG.minDataCompleteness) {
     recommendation = 'no-bet';
-    summary = 'No-bet: not enough input data to trust this projection. A disciplined pass is the smart result.';
+    summary = 'No bet: not enough input data for a reliable projection.';
   } else if (edgePct < -DECISION_CONFIG.minEdgePct) {
     recommendation = 'pass';
-    summary = `Pass: the model projects ${input.modelProbabilityPct.toFixed(1)}% vs a ${fairPct.toFixed(1)}% fair line — the price is against this side.`;
+    summary = `Pass: model ${input.modelProbabilityPct.toFixed(1)}% vs ${fairPct.toFixed(1)}% fair line. The price is against this side.`;
   } else if (Math.abs(edgePct) < DECISION_CONFIG.minEdgePct) {
     recommendation = 'no-bet';
-    summary = `No-bet: only a ${edgePct.toFixed(1)}% edge vs the fair line — too close to claim value. Bankroll discipline says wait.`;
+    summary = `No bet: ${edgePct > 0 ? '+' : ''}${edgePct.toFixed(1)}% vs the fair line is too thin.`;
   } else {
     recommendation = 'bet';
-    summary = `Possible edge: model ${input.modelProbabilityPct.toFixed(1)}% vs ${fairPct.toFixed(1)}% fair line (+${edgePct.toFixed(1)}%). Model projection, not a guaranteed result.`;
+    summary = `Edge: model ${input.modelProbabilityPct.toFixed(1)}% vs ${fairPct.toFixed(1)}% fair line (+${edgePct.toFixed(1)}%).`;
   }
 
   return {

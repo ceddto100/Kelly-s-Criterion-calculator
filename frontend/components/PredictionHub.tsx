@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { TrackRecordPanel } from './TrackRecordPanel';
 import { TopEdgePicks } from './TopEdgePicks';
 import { ModelLeans } from './ModelLeans';
+import { AnimatedNumber } from './AnimatedNumber';
 import { useHiddenSports } from '../utils/sportVisibility';
 import { loadCatalog, predictFromCatalog, type Catalog, type Prediction, type PredictionSport } from '../../mcp-server/src/utils/predictionCore';
 
@@ -24,10 +25,10 @@ function catalogFor(sport: PredictionSport, refresh = false) {
 }
 
 const METHOD_STEPS = [
-  {n:'01',title:'Read the stats',body:'Team-by-team season data runs through a sport-specific model to project the score.'},
-  {n:'02',title:'Ask the AI Analyst',body:'Get a plain-English breakdown of the matchup built on the same numbers.'},
-  {n:'03',title:'Find the edge',body:'Compare the model to the sportsbook line. No edge, no bet.'},
-  {n:'04',title:'Size it with Kelly',body:'Stake a disciplined slice of your bankroll, then log it and track every result.'},
+  {n:'01',title:'Project',body:'Season stats run through a sport-specific model.'},
+  {n:'02',title:'Compare',body:'Model vs. the sportsbook line. No edge, no bet.'},
+  {n:'03',title:'Size',body:'Kelly sets the stake. The AI Analyst explains it.'},
+  {n:'04',title:'Track',body:'Log the bet and watch the results add up.'},
 ];
 
 function FounderTrackRecord() {
@@ -35,8 +36,7 @@ function FounderTrackRecord() {
     endpoint="/api/track-record"
     title="Founder's Track Record"
     tag="REAL BETS"
-    explain="These are the Betgistics founder's own logged bets, made with the method above and graded automatically from final scores. The record restarted fresh on December 19, 2026 with the updated model. They aren't your bets, and they aren't picks to copy."
-    footer="Past results don't predict future results. Even a disciplined approach has losing stretches — only bet what you can afford to lose."
+    explain="The founder's own bets, graded from final scores. Restarted Dec 19, 2026 with the updated model."
   />;
 }
 
@@ -86,7 +86,7 @@ export default function PredictionHub({isAuthenticated=false,authLoading=false,o
     <section className="prediction-hero">
       <div className="hero-copy"><span className="eyebrow"><span className="signal-dot"/> THE MATCHUP LAB</span>
         <h2>Bet with a method.<br/><em>Not a hunch.</em></h2>
-        <p>No one sells guaranteed wins. What Betgistics gives you is a process: stats-driven projections, an AI Analyst to break them down, and the bankroll discipline to bet only when the numbers give you an edge.</p>
+        <p>Stats-driven projections, compared to the line and sized with Kelly. Bet only when the numbers show an edge.</p>
         <a className="hero-link" href="#matchup-builder">Build a matchup <span aria-hidden="true">↗</span></a>
       </div>
       <div className="court-art" aria-hidden="true"><div className="court-lines"/><span className="court-word">FIND<br/>THE<br/><b>EDGE.</b></span><span className="court-caption">BETGISTICS / THE METHOD</span></div>
@@ -105,7 +105,7 @@ export default function PredictionHub({isAuthenticated=false,authLoading=false,o
         <details className="line-options"><summary>Compare with a line <span>Optional</span></summary><label htmlFor="prediction-line">{sport==='NBA'||sport==='NFL'?'Home-team spread':'Game total'}</label><input id="prediction-line" type="number" step="0.5" value={line} onChange={e=>{setLine(e.target.value);change();}} placeholder={sport==='NBA'||sport==='NFL'?'e.g. -3.5':'e.g. 6.5'}/><small>{sport==='NBA'||sport==='NFL'?'Negative means the home team gives points.':'Use the total you want to compare against.'}</small></details>
         <button className="project-button" disabled={loading||!home||!away}>Reveal prediction <span aria-hidden="true">↗</span></button>
         {error&&<p className="prediction-error" role="alert">{error}</p>}
-        <p className="snapshot-note">Snapshot: {catalog?.updatedAt ? new Date(catalog.updatedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Date unavailable'}<br/>Season statistics · select teams to explore</p>
+        <p className="snapshot-note">Snapshot: {catalog?.updatedAt ? new Date(catalog.updatedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Date unavailable'}<br/>Season statistics</p>
       </form>
       <section className={'prediction-outcome '+(prediction?'has-result':'')} aria-label="Prediction result" aria-live="polite">
         {prediction ? <>
@@ -118,16 +118,15 @@ export default function PredictionHub({isAuthenticated=false,authLoading=false,o
             // probability always match (and that number is always >= 50%).
             const homeFirst=prediction.projectedWinner===prediction.home;
             const rows=homeFirst?[[prediction.home,prediction.homeWinProbability],[prediction.away,prediction.awayWinProbability]]:[[prediction.away,prediction.awayWinProbability],[prediction.home,prediction.homeWinProbability]];
-            return <div className="probability-read"><div><span>Win probability · {rows[0][0]}</span><strong>{(rows[0][1] as number).toFixed(1)}%</strong></div><div className="probability-track" aria-hidden="true"><span style={{width:rows[0][1]+'%'}}/></div><small>{rows[1][0]}: {(rows[1][1] as number).toFixed(1)}%</small></div>;
+            return <div className="probability-read"><div><span>Win probability · {rows[0][0]}</span><strong><AnimatedNumber value={rows[0][1] as number} format={n=>n.toFixed(1)+'%'}/></strong></div><div className="probability-track" aria-hidden="true"><span style={{width:rows[0][1]+'%'}}/></div><small>{rows[1][0]}: {(rows[1][1] as number).toFixed(1)}%</small></div>;
           })()}
-          {prediction.probability!==undefined&&(prediction.homeWinProbability===undefined||line.trim()!=='')&&<div className="probability-read"><div><span>{prediction.probabilityLabel}</span><strong>{prediction.probability.toFixed(1)}%</strong></div><div className="probability-track" aria-hidden="true"><span style={{width:prediction.probability+'%'}}/></div>{!!prediction.pushProbability&&<small>Push at this line: {prediction.pushProbability.toFixed(1)}%</small>}{prediction.modelProbability!==undefined&&Math.abs(prediction.modelProbability-prediction.probability)>=0.1&&<small>Model alone: {prediction.modelProbability.toFixed(1)}%; the bettable number stays closer to the market for this sport.</small>}</div>}
+          {prediction.probability!==undefined&&(prediction.homeWinProbability===undefined||line.trim()!=='')&&<div className="probability-read"><div><span>{prediction.probabilityLabel}</span><strong><AnimatedNumber value={prediction.probability} format={n=>n.toFixed(1)+'%'}/></strong></div><div className="probability-track" aria-hidden="true"><span style={{width:prediction.probability+'%'}}/></div>{!!prediction.pushProbability&&<small>Push at this line: {prediction.pushProbability.toFixed(1)}%</small>}{prediction.modelProbability!==undefined&&Math.abs(prediction.modelProbability-prediction.probability)>=0.1&&<small>Model alone: {prediction.modelProbability.toFixed(1)}%; blended toward the market for this sport.</small>}</div>}
           <details className="model-details"><summary>Why this prediction?</summary><ul>{prediction.drivers.map(d=><li key={d}>{d}</li>)}</ul><p>{prediction.warnings.join(' ')}</p><details><summary>View source statistics</summary><pre>{JSON.stringify(prediction.inputs,(_k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v,2)}</pre></details></details>
-          <p className="estimate-note">Research-informed estimate · not yet backtested. Outcomes can differ.</p>
-        </> : <SignInBlur locked={locked} label="today's top picks" onSignIn={onSignIn}><TopEdgePicks fallback={<div className="prediction-empty"><span className="empty-orbit" aria-hidden="true">↗</span><span className="eyebrow">LESS GUESSWORK. MORE CONTEXT.</span><h3>Your next read<br/>starts here.</h3><p>Pick two teams. We’ll turn their statistics into an outcome you can explore.</p><div className="empty-steps"><span>Select teams</span><i>→</i><span>See the projection</span><i>→</i><span>Explore why</span></div></div>}/></SignInBlur>}
+        </> : <SignInBlur locked={locked} label="today's top picks" onSignIn={onSignIn}><TopEdgePicks fallback={<div className="prediction-empty"><span className="empty-orbit" aria-hidden="true">↗</span><span className="eyebrow">BUILD A MATCHUP</span><h3>Pick two teams.</h3><p>See the projected score, win probability and why.</p><div className="empty-steps"><span>Select teams</span><i>→</i><span>See the projection</span><i>→</i><span>Explore why</span></div></div>}/></SignInBlur>}
       </section>
     </div>
     <SignInBlur locked={locked} label="the model's leans" onSignIn={onSignIn}><ModelLeans/></SignInBlur>
     <FounderTrackRecord/>
-    <section className="insight-tiles" aria-label="Betting with discipline"><article><span className="tile-index">THE EDGE</span><h4>Only bet the gap.</h4><p>When the model's probability beats the sportsbook's implied odds, that's an edge. When it doesn't, passing is the winning move.</p></article><article><span className="tile-index">THE BANKROLL</span><h4>Stake like a pro.</h4><p>Kelly sizing grows your stake when the edge is bigger and shrinks it when it's thin, so no single game sinks your bankroll.</p></article><article><span className="tile-index">THE LONG GAME</span><h4>Track everything.</h4><p>Log every bet. Results only mean something over hundreds of bets, not one weekend.</p></article></section>
+    <section className="insight-tiles" aria-label="Betting with discipline"><article><span className="tile-index">THE EDGE</span><h4>Only bet the gap.</h4><p>Bet when the model's probability beats the implied odds. Otherwise, pass.</p></article><article><span className="tile-index">THE BANKROLL</span><h4>Stake like a pro.</h4><p>Kelly bets more on bigger edges and less on thin ones.</p></article><article><span className="tile-index">THE LONG GAME</span><h4>Track everything.</h4><p>Log every bet. Judge results over hundreds, not one weekend.</p></article></section>
   </div>;
 }

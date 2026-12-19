@@ -333,7 +333,7 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
         {loading && (
           <div style={styles.loadingState}>
             <div style={styles.spinner}>⏳</div>
-            <p style={styles.loadingText}>Loading statistics...</p>
+            <p style={styles.loadingText}>Loading stats…</p>
           </div>
         )}
 
@@ -350,7 +350,7 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
         {!loading && !error && statsData.length === 0 && (
           <div style={styles.emptyState}>
             <div style={styles.emptyIcon}>📊</div>
-            <p style={styles.emptyText}>No statistics available</p>
+            <p style={styles.emptyText}>No stats available</p>
           </div>
         )}
 
@@ -460,21 +460,11 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
 
       <div style={styles.infoCard}>
         <div style={styles.infoHeader}>
-          <h3 style={styles.infoTitle}>💡 How to Use These Stats</h3>
+          <h3 style={styles.infoTitle}>💡 Reading the table</h3>
         </div>
         <ul style={styles.infoList}>
-          <li style={styles.infoItem}>
-            <strong>Search:</strong> Use the search bar to quickly find specific teams
-          </li>
-          <li style={styles.infoItem}>
-            <strong>Sort:</strong> Click column headers to sort by any metric
-          </li>
-          <li style={styles.infoItem}>
-            <strong>Color Coding:</strong> Green indicates top performers, yellow is average, red is below average
-          </li>
-          <li style={styles.infoItem}>
-            <strong>Kelly Criterion:</strong> Use these statistics to inform your probability estimates when calculating optimal bet sizes
-          </li>
+          <li style={styles.infoItem}>Tap a column header to sort.</li>
+          <li style={styles.infoItem}>Green = top of the league, yellow = middle, red = bottom.</li>
         </ul>
       </div>
     </div>

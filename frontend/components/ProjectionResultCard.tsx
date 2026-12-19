@@ -150,7 +150,7 @@ export default function ProjectionResultCard({ result, onUseInKelly }: Props) {
             color: "rgba(255,255,255,0.8)",
           }}
         >
-          🛑 <strong>No-bet.</strong>&nbsp;The projection is too close to the line (or data is too thin) to claim an edge. A disciplined pass is a smart result.
+          🛑 <strong>No bet.</strong>&nbsp;Too close to the line, or not enough data.
         </div>
       )}
 
@@ -219,7 +219,7 @@ export default function ProjectionResultCard({ result, onUseInKelly }: Props) {
             ))}
           </DetailSection>
 
-          <DetailSection title="Risk factors" emptyText="No major risk flags detected from the inputs provided.">
+          <DetailSection title="Risk factors" emptyText="No major risk flags.">
             {result.riskFactors.map((r, i) => (
               <li key={i} style={{ color: "rgba(255,255,255,0.75)" }}>⚠️ {r}</li>
             ))}
@@ -231,10 +231,6 @@ export default function ProjectionResultCard({ result, onUseInKelly }: Props) {
         </div>
       )}
 
-      {/* Disclaimer */}
-      <p style={{ marginTop: "1rem", marginBottom: 0, fontSize: "0.7rem", color: "rgba(255,255,255,0.4)", lineHeight: 1.5 }}>
-        {result.disclaimer}
-      </p>
     </div>
   );
 }

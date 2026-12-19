@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -20,7 +21,7 @@ function Sparkline({points,format=(v:number)=>String(v)}:{points:number[];format
   const up=data[data.length-1]>=0;
   return <svg className="tr-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Profit over time, now ${format(data[data.length-1])}`}>
     <line x1="0" x2={w} y1={y(0)} y2={y(0)} className="tr-spark-zero"/>
-    <path d={d} className={up?'tr-spark-up':'tr-spark-down'}/>
+    <path d={d} pathLength={1} className={up?'tr-spark-up':'tr-spark-down'}/>
   </svg>;
 }
 
@@ -58,7 +59,7 @@ export function TrackRecordPanel({endpoint,title,tag,explain,emptyText='The firs
     return()=>{active=false;};
   },[endpoint,withCredentials,refreshKey]);
   const header=<div className="panel-heading"><h3 className="tr-title"><span className="signal-dot" aria-hidden="true"/>{title}</h3><span className="result-tag">{tag}</span></div>;
-  if(failed&&!data) return hideOnError?null:<section className="track-record">{header}<p className="tr-explain">Couldn't load your results right now.</p></section>;
+  if(failed&&!data) return hideOnError?null:<section className="track-record">{header}<p className="tr-explain">Couldn't load results.</p></section>;
   if(!data) return <section className="track-record" aria-busy="true">{header}<p className="tr-explain">Loading results…</p></section>;
   const pendingNote=`${data.pending} pending`+(typeof data.totalBets==='number'?` · ${data.totalBets} total`:'');
   return <section className="track-record" aria-label={title}>
@@ -66,15 +67,15 @@ export function TrackRecordPanel({endpoint,title,tag,explain,emptyText='The firs
     {explain&&<p className="tr-explain">{explain}</p>}
     {data.settled===0 ? <p className="tr-empty">{emptyText}{data.pending?` (${data.pending} pending)`:''}</p> : <>
       <div className="tr-stats">
-        <div><small>Record</small><strong>{data.wins}-{data.losses}{data.pushes?`-${data.pushes}`:''}</strong><span>{data.winRate}% win rate</span></div>
-        <div><small>ROI</small><strong className={data.roi>=0?'tr-pos':'tr-neg'}>{signed(data.roi,'%')}</strong><span>return per dollar staked</span></div>
-        <div><small>Net profit</small><strong className={data.profit>=0?'tr-pos':'tr-neg'}>{money(data.profit,true)}</strong><span>{signed(data.units,'u')} · {money(data.wagered)} staked</span></div>
+        <div><small>Record</small><strong>{data.wins}-{data.losses}{data.pushes?`-${data.pushes}`:''}</strong><span><AnimatedNumber value={data.winRate} format={n=>n.toFixed(1)}/>% win rate</span></div>
+        <div><small>ROI</small><strong className={data.roi>=0?'tr-pos':'tr-neg'}><AnimatedNumber value={data.roi} format={n=>signed(Math.round(n*10)/10,'%')}/></strong><span>return per dollar staked</span></div>
+        <div><small>Net profit</small><strong className={data.profit>=0?'tr-pos':'tr-neg'}><AnimatedNumber value={data.profit} format={n=>money(n,true)}/></strong><span>{signed(data.units,'u')} · {money(data.wagered)} staked</span></div>
         <div><small>Streak</small><strong>{data.streak.type?`${data.streak.type==='win'?'W':'L'}${data.streak.count}`:'—'}</strong><span>{pendingNote}</span></div>
       </div>
       <div className="tr-body">
         <div className="tr-trend"><small>Profit over time · {data.settled} graded bets · avg bet {money(data.avgStake)}</small><Sparkline points={data.profitTrend} format={v=>money(v,true)}/>
           {data.bySport.length>0&&<div className="tr-sports">{data.bySport.map(s=><span key={s.sport}><b>{s.sport}</b> <i className={s.profit>=0?'tr-pos':'tr-neg'}>{money(s.profit,true)}</i></span>)}</div>}
-          {data.gapPicks&&<div className="tr-gap" title="Every lean with a green gap (model +3 or more over the market) is logged with half Kelly, capped at 5% of bankroll.">
+          {data.gapPicks&&<div className="tr-gap" title="Leans with a gap of +3 or more, half Kelly, max 5% of bankroll">
             <small>Gap picks</small>
             <span><b>{data.gapPicks.wins}-{data.gapPicks.losses}{data.gapPicks.pushes?`-${data.gapPicks.pushes}`:''}</b>{data.gapPicks.settled?` · ${data.gapPicks.winRate}%`:''} · <i className={data.gapPicks.units>=0?'tr-pos':'tr-neg'}>{signed(data.gapPicks.units,'u')}</i>{data.gapPicks.pending?` · ${data.gapPicks.pending} pending`:''}</span>
           </div>}

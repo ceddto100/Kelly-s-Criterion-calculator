@@ -192,7 +192,7 @@ export function MediaPage({ isAdmin = false }: { isAdmin?: boolean }) {
         setError(
           added > 0
             ? `Added ${added} file${added === 1 ? '' : 's'}; skipped ${rejected} unsupported file${rejected === 1 ? '' : 's'} (audio/video only).`
-            : 'Those files are not supported. Please choose audio or video files.',
+            : 'Only audio and video files are supported.',
         );
       }
     },
@@ -229,8 +229,8 @@ export function MediaPage({ isAdmin = false }: { isAdmin?: boolean }) {
           <h2 className="panel-title" style={{ marginBottom: '0.25rem' }}>Media</h2>
           <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem' }}>
             {isAdmin
-              ? 'Your audio and video library. Tap an orb to play, use the arrows to switch tracks, or upload your own clips.'
-              : 'Tap an orb to play, and use the arrows to switch between tracks.'}
+              ? 'Tap an orb to play. Upload your own clips below.'
+              : 'Tap an orb to play.'}
           </p>
         </div>
       </div>
@@ -298,7 +298,7 @@ export function MediaPage({ isAdmin = false }: { isAdmin?: boolean }) {
           ) : !hasUploads ? (
             <div className="empty-state" style={{ padding: '1.5rem 1rem' }}>
               <h3>No uploads yet</h3>
-              <p>Add an audio or video file above and it will appear here, ready to play.</p>
+              <p>Upload an audio or video file to play it here.</p>
             </div>
           ) : (
             <>

@@ -1,0 +1,129 @@
+/* motion.css - app-wide UI motion.
+ *
+ * Entrance, reveal and feedback animations layered on top of the existing
+ * styles. Everything here is switched off by the global
+ * prefers-reduced-motion rule in prediction-design.css.
+ */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-pop { 0% { opacity: 0; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes m-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-draw { to { stroke-dashoffset: 0; } }
+@keyframes m-flash { 0% { transform: scale(1.35); color: var(--lime, #c5f36b); } 100% { transform: scale(1); } }
+@keyframes m-icon-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes m-float { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(-8deg) translateY(-6px); } }
+@keyframes m-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+
+/* ---- Page change: each new view rises in ---- */
+.active-tab-content > * { animation: m-rise 0.45s var(--ease-out) both; }
+.page-header, .topbar-page-title { animation: m-fade 0.4s ease both; }
+
+/* ---- Staggered entrances ---- */
+.method-steps article,
+.insight-tiles article,
+.sport-tabs button,
+.tr-stats > div,
+.tp-list > li,
+.ml-list > li,
+.history-item,
+.more-grid .more-item {
+  animation: m-rise 0.5s var(--ease-out) both;
+}
+:is(.method-steps article, .insight-tiles article, .sport-tabs button, .tr-stats > div, .tp-list > li, .ml-list > li, .history-item, .more-grid .more-item):nth-child(2) { animation-delay: 0.05s; }
+:is(.method-steps article, .insight-tiles article, .sport-tabs button, .tr-stats > div, .tp-list > li, .ml-list > li, .history-item, .more-grid .more-item):nth-child(3) { animation-delay: 0.1s; }
+:is(.method-steps article, .insight-tiles article, .sport-tabs button, .tr-stats > div, .tp-list > li, .ml-list > li, .history-item, .more-grid .more-item):nth-child(4) { animation-delay: 0.15s; }
+:is(.method-steps article, .insight-tiles article, .sport-tabs button, .tr-stats > div, .tp-list > li, .ml-list > li, .history-item, .more-grid .more-item):nth-child(5) { animation-delay: 0.2s; }
+:is(.method-steps article, .insight-tiles article, .sport-tabs button, .tr-stats > div, .tp-list > li, .ml-list > li, .history-item, .more-grid .more-item):nth-child(6) { animation-delay: 0.25s; }
+:is(.method-steps article, .insight-tiles article, .sport-tabs button, .tr-stats > div, .tp-list > li, .ml-list > li, .history-item, .more-grid .more-item):nth-child(n+7) { animation-delay: 0.3s; }
+
+/* Track record form dots pop in one after another */
+.tr-form .tr-dot { animation: m-pop 0.35s var(--ease-spring) both; }
+.tr-form .tr-dot:nth-child(2) { animation-delay: 0.04s; }
+.tr-form .tr-dot:nth-child(3) { animation-delay: 0.08s; }
+.tr-form .tr-dot:nth-child(4) { animation-delay: 0.12s; }
+.tr-form .tr-dot:nth-child(5) { animation-delay: 0.16s; }
+.tr-form .tr-dot:nth-child(6) { animation-delay: 0.2s; }
+.tr-form .tr-dot:nth-child(7) { animation-delay: 0.24s; }
+.tr-form .tr-dot:nth-child(8) { animation-delay: 0.28s; }
+.tr-form .tr-dot:nth-child(9) { animation-delay: 0.32s; }
+.tr-form .tr-dot:nth-child(10) { animation-delay: 0.36s; }
+
+/* ---- Matchup Lab hero ---- */
+.prediction-hero .hero-copy > * { animation: m-rise 0.6s var(--ease-out) both; }
+.prediction-hero .hero-copy > :nth-child(2) { animation-delay: 0.08s; }
+.prediction-hero .hero-copy > :nth-child(3) { animation-delay: 0.16s; }
+.prediction-hero .hero-copy > :nth-child(4) { animation-delay: 0.24s; }
+.court-art { animation: m-fade 0.8s ease both; }
+.court-word { animation: m-float 6s ease-in-out infinite; }
+
+/* ---- Result reveals ---- */
+.prediction-outcome.has-result > * { animation: m-rise 0.45s var(--ease-out) both; }
+.prediction-outcome.has-result > :nth-child(2) { animation-delay: 0.06s; }
+.prediction-outcome.has-result > :nth-child(3) { animation-delay: 0.12s; }
+.prediction-outcome.has-result > :nth-child(4) { animation-delay: 0.18s; }
+.prediction-outcome.has-result > :nth-child(5) { animation-delay: 0.24s; }
+.prediction-outcome.has-result > :nth-child(n+6) { animation-delay: 0.3s; }
+.matchup-faceoff .team-monogram { animation: m-pop 0.5s var(--ease-spring) both 0.1s; }
+
+.results h2, .matchup-result-value { animation: m-pop 0.45s var(--ease-spring) both; }
+.analyst-insight p { animation: m-fade 0.4s ease both; }
+.kelly-bet-card { animation: m-rise 0.4s var(--ease-out) both; }
+
+/* Bars fill from the left */
+.probability-track span,
+.ml-model,
+.meter-fill {
+  transform-origin: left center;
+  animation: m-grow-x 0.9s var(--ease-out) both 0.15s;
+}
+.ml-market { animation: m-fade 0.4s ease both 0.8s; }
+
+/* Profit sparkline draws itself */
+.tr-spark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: m-draw 1.4s var(--ease-out) forwards 0.2s; }
+
+/* Live scores flash when they change (the element remounts on a new score) */
+.tp-score { display: inline-block; animation: m-flash 0.6s var(--ease-out); }
+
+/* ---- Feedback: hover lift and press ---- */
+.tp-card { transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease, border-color 0.2s ease; }
+.tp-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.method-steps article, .insight-tiles article { transition: transform 0.25s var(--ease-out), border-color 0.25s ease; }
+.method-steps article:hover, .insight-tiles article:hover { transform: translateY(-3px); }
+
+.btn-primary, .btn-secondary, .project-button, .log-bet-btn, .tab, .sport-tabs button,
+.nav-item, .mnav-item, .more-item, .snapshot-refresh, .ml-more, .signin-blur-btn,
+.try-example-btn, .demo-btn, .auth-btn, .doc-toggle {
+  transition: transform 0.15s var(--ease-out), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+:is(.btn-primary, .btn-secondary, .project-button, .log-bet-btn, .tab, .sport-tabs button, .more-item, .snapshot-refresh, .ml-more, .signin-blur-btn, .try-example-btn, .demo-btn, .auth-btn):not(:disabled):active {
+  transform: scale(0.96);
+}
+.project-button:not(:disabled):hover span, .hero-link:hover span { display: inline-block; transform: translate(2px, -2px); transition: transform 0.2s var(--ease-out); }
+.nav-item:hover:not(.active) { transform: translateX(3px); }
+.mnav-item.active svg { animation: m-icon-pop 0.4s var(--ease-spring); }
+.nav-item.active svg { animation: m-icon-pop 0.4s var(--ease-spring); }
+
+/* Inputs glow on focus */
+.input-field, .matchup-builder select, .matchup-builder input { transition: border-color 0.2s ease, box-shadow 0.25s ease; }
+
+/* ---- Overlays ---- */
+.signin-blur-overlay { animation: m-fade 0.5s ease both; }
+.signin-blur-overlay > * { animation: m-rise 0.5s var(--ease-out) both 0.1s; }
+.free-calc-overlay { animation: m-fade 0.2s ease both; }
+.free-calc-overlay > * { animation: m-pop 0.35s var(--ease-spring) both; }
+
+/* Loading text shimmers instead of sitting still */
+.tr-explain[aria-busy], [aria-busy="true"] > .tr-explain, [aria-busy="true"] > .tp-note {
+  background: linear-gradient(90deg, currentColor 25%, rgba(255, 255, 255, 0.9) 50%, currentColor 75%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: m-shimmer 1.6s linear infinite;
+}
