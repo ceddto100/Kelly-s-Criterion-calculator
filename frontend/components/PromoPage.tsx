@@ -354,7 +354,7 @@ export const PromoPage: React.FC<PromoPageProps> = ({ user }) => {
             <p style={styles.emptySubtext}>
               {isAdmin
                 ? 'Use “Add Promotion” to list a sportsbook offer with its link and key terms.'
-                : 'Check back soon — current offers will be listed here.'}
+                : 'Check back soon.'}
             </p>
           </div>
         ) : (

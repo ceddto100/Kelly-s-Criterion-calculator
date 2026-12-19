@@ -452,14 +452,14 @@ export function LogBetButton({
             className="input-field"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Any additional notes about this bet..."
+            placeholder="Notes (optional)"
             rows={2}
           />
         </div>
 
         {/* Error/Success Messages */}
         {error && <div className="bet-error">{error}</div>}
-        {success && <div className="bet-success">✓ Bet logged successfully!</div>}
+        {success && <div className="bet-success">✓ Bet logged</div>}
 
         {/* Actions */}
         <div className="log-bet-actions">
@@ -596,22 +596,22 @@ export function ManualLogBetButton({
 
     // Validate the fields the user entered manually
     if (!teamA.trim() || !teamB.trim()) {
-      setError('Please enter both team names.');
+      setError('Enter both team names.');
       return;
     }
     const line = parseFloat(pointSpread);
     if (isTotal && (Number.isNaN(line) || line <= 0)) {
-      setError('Please enter the total line (e.g. 6.5).');
+      setError('Enter the total (e.g. 6.5).');
       return;
     }
     const odds = parseInt(americanOdds, 10);
     if (!odds || Number.isNaN(odds)) {
-      setError('Please enter valid American odds (e.g. -110 or +150).');
+      setError('Enter American odds (e.g. -110 or +150).');
       return;
     }
     const wager = parseFloat(actualWager);
     if (Number.isNaN(wager) || wager < 0) {
-      setError('Please enter a valid wager amount.');
+      setError('Enter a wager amount.');
       return;
     }
 
@@ -882,14 +882,14 @@ export function ManualLogBetButton({
             className="input-field"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Any additional notes about this bet..."
+            placeholder="Notes (optional)"
             rows={2}
           />
         </div>
 
         {/* Error/Success Messages */}
         {error && <div className="bet-error">{error}</div>}
-        {success && <div className="bet-success">✓ Bet logged successfully!</div>}
+        {success && <div className="bet-success">✓ Bet logged</div>}
 
         {/* Actions */}
         <div className="log-bet-actions">
@@ -1171,7 +1171,7 @@ export function BetHistory({ isAuthenticated, onBankrollUpdate, onLoginRequired 
 
   // Delete all bets
   const deleteAllBets = async () => {
-    if (!confirm('Are you sure you want to delete ALL betting history? This cannot be undone.')) return;
+    if (!confirm('Delete all bets? This can’t be undone.')) return;
 
     try {
       const response = await fetch(`${BACKEND_URL}/api/bets`, {
@@ -1190,7 +1190,7 @@ export function BetHistory({ isAuthenticated, onBankrollUpdate, onLoginRequired 
 
   // Delete bet
   const deleteBet = async (betId: string) => {
-    if (!confirm('Are you sure you want to delete this bet?')) return;
+    if (!confirm('Delete this bet?')) return;
 
     try {
       const response = await fetch(`${BACKEND_URL}/api/bets/${betId}`, {
@@ -1216,7 +1216,7 @@ export function BetHistory({ isAuthenticated, onBankrollUpdate, onLoginRequired 
     return (
       <div className="bet-history-auth-prompt">
         <h3>🔒 Sign in to view your bet history</h3>
-        <p>Log in with Google to track your bets and see your performance stats.</p>
+        <p>Track your bets and results.</p>
       </div>
     );
   }
@@ -1258,7 +1258,7 @@ export function BetHistory({ isAuthenticated, onBankrollUpdate, onLoginRequired 
         title="Your Track Record"
         tag="YOUR BETS"
         explain="Every bet you've logged, graded automatically from final scores."
-        emptyText="Log a bet and your graded results will show up here."
+        emptyText="Graded bets show up here."
         withCredentials
         hideOnError={false}
         refreshKey={trackVersion}
@@ -1312,7 +1312,7 @@ export function BetHistory({ isAuthenticated, onBankrollUpdate, onLoginRequired 
       {/* Bet List */}
       {filteredBets.length === 0 ? (
         <div className="no-bets">
-          <p>No bets found. Start logging your bets to track your performance!</p>
+          <p>No bets yet.</p>
         </div>
       ) : (
         <div className="bet-list">
@@ -1474,7 +1474,7 @@ export function BetHistory({ isAuthenticated, onBankrollUpdate, onLoginRequired 
                       <p className="auto-grade-hint">
                         {live[bet._id]?.matched
                           ? isTotal && !side
-                            ? 'Pick Over or Under above so this bet can auto-grade when the game goes final.'
+                            ? 'Pick Over or Under so this bet grades automatically.'
                             : '🤖 This bet will grade itself automatically when the game goes final.'
                           : live[bet._id]
                             ? "Couldn't find this game on the live scoreboard — grade it manually."

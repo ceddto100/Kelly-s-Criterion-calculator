@@ -59,7 +59,7 @@ export default function FootballEstimator({ stats, onChange }: Props) {
       <h4 className="grid-header">Your Team</h4>
       <h4 className="grid-header">Opponent</h4>
 
-      <span>Points Per Game (Your team always first)</span>
+      <span>Points per game (your team first)</span>
       <InputWithTeamLabel
         name="teamPointsFor"
         value={stats.teamPointsFor}
