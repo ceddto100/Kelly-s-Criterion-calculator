@@ -299,13 +299,21 @@ router.get('/', asyncHandler(async (_req, res) => {
 // but never bet, plus the running record of every graded lean. Live scores and
 // logos come from ESPN's scoreboard.
 const LEANS_LOOKBACK_DAYS = 4;
+// Fresh start for the public lean record: only games on or after this date
+// (YYYY-MM-DD) count. Older graded leans stay in the database (the weekly
+// recalibration still reads them); set LEANS_SINCE to move the start.
+const LEANS_SINCE = process.env.LEANS_SINCE || TRACK_RECORD_SINCE;
+function leansStart() {
+  const t = Date.parse(`${LEANS_SINCE}T00:00:00Z`); // gameDate is stored as the Eastern date at UTC midnight
+  return Number.isFinite(t) ? new Date(t) : new Date(0);
+}
 router.get('/leans', asyncHandler(async (_req, res) => {
   const since = new Date(Date.now() - LEANS_LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
   const [recent, graded] = await Promise.all([
     Projection.find({ track: { $exists: true }, gameDate: { $gte: since } })
       .select('league homeTeam awayTeam gameDate track trackResult finalHomeScore finalAwayScore')
       .lean(),
-    Projection.find({ trackResult: { $in: ['win', 'loss', 'push'] } })
+    Projection.find({ trackResult: { $in: ['win', 'loss', 'push'] }, gameDate: { $gte: leansStart() } })
       .select('league gameDate track trackResult finalHomeScore finalAwayScore')
       .lean(),
   ]);
@@ -323,7 +331,7 @@ router.get('/leans', asyncHandler(async (_req, res) => {
     .sort((a, b) => b.gap - a.gap);
 
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, updatedAt: new Date().toISOString(), day, leans, record: leanRecord(graded) });
+  res.json({ success: true, updatedAt: new Date().toISOString(), day, leans, record: { ...leanRecord(graded), since: LEANS_SINCE } });
 }));
 
 module.exports = router;
