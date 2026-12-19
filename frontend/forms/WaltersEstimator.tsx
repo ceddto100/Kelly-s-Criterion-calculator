@@ -586,9 +586,8 @@ const RatingUpdater: React.FC<{ isOpen: boolean; onToggle: () => void }> = ({ is
       </div>
 
       <div className="walters-info">
-        <strong>How it works:</strong> moves your own rating by {Math.round((1 - WALTERS_CFB.decayRate) * 100)}% of the
-        surprise — how much better or worse the team did than its rating predicted. Surprises are capped at ±
-        {WALTERS_CFB.updateResidualCap} points so a blowout of an overmatched opponent can't swing the rating.
+        Moves the rating {Math.round((1 - WALTERS_CFB.decayRate) * 100)}% toward how the team actually played vs. its
+        rating, capped at ±{WALTERS_CFB.updateResidualCap} points so blowouts don't skew it.
       </div>
 
       <div className="walters-grid">
@@ -876,10 +875,8 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
 
       {/* Info Panel */}
       <div className="walters-info">
-        <strong>College Football Mode:</strong> power ratings blend SP+ and FPI (points vs. an average FBS team), so a
-        50-point win over a weak opponent doesn't inflate a team the way scoring averages do. Adds +
-        {WALTERS_CFB.homeFieldAdvantage.toFixed(1)} home field, schedule and travel factors, and QB value by backup.
-        Lines of {WALTERS_CFB.bigSpread}+ never grade above LEAN.
+        Power ratings blend SP+ and FPI (points vs. an average FBS team), plus +{WALTERS_CFB.homeFieldAdvantage.toFixed(1)} home
+        field, schedule, travel and QB factors. Lines of {WALTERS_CFB.bigSpread}+ cap at LEAN.
         {data?.meta?.updatedAt && (
           <span className="walters-status">
             Week {data.meta.week} slate updated {shortDate(data.meta.updatedAt)}
@@ -891,13 +888,12 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
 
       {dataError && (
         <div className="walters-warning">
-          Couldn't load /stats/cfb ({dataError}). You can still enter ratings and the spread by hand.
+          Couldn't load ratings ({dataError}). Enter them by hand.
         </div>
       )}
       {noData && (
         <div className="walters-warning">
-          College football ratings haven't been generated yet. Once the CFBD_API_KEY secret is added, the stats
-          workflow fills them in automatically. You can still enter ratings and the spread by hand.
+          No ratings loaded yet. Enter them by hand.
         </div>
       )}
 
@@ -1168,10 +1164,10 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
       {record && record.picks > 0 && (
         <div className="walters-panel" style={{ marginTop: '1rem' }}>
           <div className="walters-section-header">
-            <span className="icon">📈</span> Automatic Model Track Record
+            <span className="icon">📈</span> Model track record
           </div>
           <div className="walters-record">
-            <strong>{record.picks}</strong> graded picks (LEAN or better, automatic factors only):{' '}
+            <strong>{record.picks}</strong> graded picks (LEAN or better):{' '}
             <strong>{record.wins}-{record.losses}{record.pushes ? `-${record.pushes}` : ''}</strong> against the spread
             {record.withClose > 0 && (
               <>
@@ -1179,7 +1175,7 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
                 {signed(record.averageClv ?? 0)} pts)
               </>
             )}
-            . Each pick is logged 72 hours before kickoff at the consensus line.
+            . Logged 72 hours before kickoff at the consensus line.
           </div>
         </div>
       )}

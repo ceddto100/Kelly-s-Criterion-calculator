@@ -8,6 +8,8 @@ import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { estimateFootballProbability, estimateBasketballProbability, NFL_CONSTANTS, NBA_CONSTANTS } from '../mcp-server/src/utils/calculations';
 const PredictionHub = lazy(() => import('./components/PredictionHub'));
 import './prediction-design.css';
+import './motion.css';
+import { AnimatedNumber } from './components/AnimatedNumber';
 import ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 
@@ -294,7 +296,7 @@ const GlobalStyle = () => (
 
 /* =============================== App Constants ============================= */
 // Responsible-gambling notice shown in the shared footer on every view.
-const RESPONSIBLE_GAMBLING_TEXT = '21+ only. Betgistics is a research and tracking tool — not a sportsbook, and it does not take bets. If gambling stops being fun, call or text 1-800-GAMBLER.';
+const RESPONSIBLE_GAMBLING_TEXT = '21+ · Gambling problem? Call 1-800-GAMBLER';
 const CONSTANTS = {
   TABS: {
     PREDICTIONS: 'predictions',
@@ -319,7 +321,7 @@ async function fetchFromApi(prompt: string, systemInstruction: string) {
     body: JSON.stringify({ prompt, systemInstruction }),
   });
   if (!response.ok) {
-    let message = 'API request failed';
+    let message = "Couldn't load the analysis.";
     try { const body = await response.json(); message = body.message || message; } catch {}
     throw new Error(message);
   }
@@ -1039,10 +1041,10 @@ function ProbabilityEstimator({
 
       {progress.stats === 0 && (activeSport === CONSTANTS.SPORTS.HOCKEY ? !totalGoalsLine : !pointSpread) && (
         <div className="empty-state">
-          <h3>Get Started</h3>
-          <p>Enter team statistics and {activeSport === CONSTANTS.SPORTS.HOCKEY ? 'total goals line to calculate over/under probability' : 'point spread to calculate win probability'}</p>
+          <h3>Get started</h3>
+          <p>Enter team stats and the {activeSport === CONSTANTS.SPORTS.HOCKEY ? 'total' : 'spread'}, or load an example.</p>
           <button className="try-example-btn" onClick={loadExample}>
-            Try Example Data
+            Load example
           </button>
         </div>
       )}
@@ -1053,14 +1055,11 @@ function ProbabilityEstimator({
             Total Goals (Over/Under)
             <span className="tooltip">
               <span className="help-icon">?</span>
-              <span className="tooltiptext">The sportsbook's total goals line for the game (e.g., 5.5, 6.0)</span>
+              <span className="tooltiptext">The sportsbook's total, e.g. 5.5 or 6</span>
             </span>
           </label>
           <input id="totalGoalsLine" type="number" name="totalGoalsLine" value={totalGoalsLine}
                  onChange={(e)=>setTotalGoalsLine(e.target.value)} className="input-field" placeholder="e.g., 5.5 or 6" step="0.5" />
-          <p style={{fontSize:'.8rem', color:'var(--text-muted)'}}>
-            Positive = Over, Negative = Under
-          </p>
         </div>
       ) : (
         <>
@@ -1069,14 +1068,11 @@ function ProbabilityEstimator({
               Point Spread (Your Team)
               <span className="tooltip">
                 <span className="help-icon">?</span>
-                <span className="tooltiptext">Negative = your team favored (e.g., -6.5 means your team must win by more than 6.5). Positive = underdog</span>
+                <span className="tooltiptext">Negative = your team is favored (-6.5 means win by 7+). Positive = underdog.</span>
               </span>
             </label>
             <input id="pointSpread" type="number" name="pointSpread" value={pointSpread}
                    onChange={(e)=>setPointSpread(e.target.value)} className="input-field" placeholder="e.g., -6.5 or 3" step="0.5" />
-            <p style={{fontSize:'.8rem', color:'var(--text-muted)'}}>
-              Negative = your team favored, Positive = your team underdog
-            </p>
           </div>
 
           <div className="input-group">
@@ -1196,8 +1192,8 @@ function ProbabilityEstimator({
       {!isFormValid && (
         <p role="status" style={{color:'var(--text-secondary)', fontSize:'.85rem', margin:'0 0 .75rem'}}>
           {activeSport === CONSTANTS.SPORTS.HOCKEY
-            ? (totalGoalsLine === '' ? 'Enter the Total Goals Line above to enable Calculate.' : 'Fill in all stat fields to enable Calculate.')
-            : (pointSpread === '' ? 'Enter the Point Spread above (no market line was loaded for this game) to enable Calculate.' : 'Fill in all stat fields to enable Calculate.')}
+            ? (totalGoalsLine === '' ? 'Enter the total to calculate.' : 'Fill in every stat to calculate.')
+            : (pointSpread === '' ? 'Enter the point spread to calculate.' : 'Fill in every stat to calculate.')}
         </p>
       )}
 
@@ -1205,16 +1201,16 @@ function ProbabilityEstimator({
         <button className="btn-primary" onClick={handleCalculate} disabled={!isFormValid || isCalculating} style={{flex:'1'}}>
           {isCalculating
             ? 'Calculating…'
-            : (!authLoading && !isAuthenticated ? 'Sign in to Get Prediction' : 'Calculate Probability')}
+            : (!authLoading && !isAuthenticated ? 'Sign in to calculate' : 'Calculate probability')}
         </button>
         {activeSport !== CONSTANTS.SPORTS.HOCKEY && (
           <button
             className="btn-secondary"
             onClick={handleSwap}
             style={{flex:'0 0 auto', minWidth:'150px'}}
-            title="Swap team and opponent values to see probability from the other perspective"
+            title="See the other side"
           >
-            ⇄ Swap Teams
+            ⇄ Swap teams
           </button>
         )}
       </div>
@@ -1225,22 +1221,22 @@ function ProbabilityEstimator({
 
       {calculatedProb !== null && (
         <div ref={resultsRef} className="results" role="status" aria-live="polite">
-          <p>{activeSport === CONSTANTS.SPORTS.HOCKEY ? `Estimated ${isOverBet ? 'Over' : 'Under'} Probability` : `Cover probability${pointSpread !== '' ? ` at ${Number(pointSpread) > 0 ? '+' : ''}${pointSpread}` : ''} (not a projection that this team covers)`}</p>
+          <p>{activeSport === CONSTANTS.SPORTS.HOCKEY ? `${isOverBet ? 'Over' : 'Under'} probability` : `Cover probability${pointSpread !== '' ? ` at ${Number(pointSpread) > 0 ? '+' : ''}${pointSpread}` : ''}`}</p>
           <h2 className="results-team" style={{margin:'0.25rem 0 0.35rem'}}>{selectedTeamName}</h2>
           {activeSport === CONSTANTS.SPORTS.HOCKEY && totalGoalsLine !== '' && (
             <div style={{fontWeight:800, letterSpacing:'.05em', color: isOverBet ? '#38bdf8' : '#a78bfa', marginBottom:'.35rem'}}>
-              Over/Under bet · {isOverBet ? 'OVER' : 'UNDER'} {totalGoalsLine} total goals
+              {isOverBet ? 'OVER' : 'UNDER'} {totalGoalsLine} goals
             </div>
           )}
           <div className="matchup-result-stats">
             <div className="matchup-result-value">
-              {calculatedProb.toFixed(2)}%
+              <AnimatedNumber value={calculatedProb} format={(n) => `${n.toFixed(2)}%`} />
             </div>
             {formattedPredictedSpread !== null && (
               <div className="matchup-result-margin">
                 {activeSport === CONSTANTS.SPORTS.HOCKEY
-                  ? `Projected Total: ${expectedDiff?.toFixed(2)} goals`
-                  : `Predicted Spread: ${formattedPredictedSpread} pts`}
+                  ? `Projected total: ${expectedDiff?.toFixed(2)} goals`
+                  : `Projected spread: ${formattedPredictedSpread} pts`}
               </div>
             )}
           </div>
@@ -1254,20 +1250,17 @@ function ProbabilityEstimator({
               Use in Kelly Calculator →
             </button>
           </div>
-          <p style={{marginTop:'0.75rem', fontSize:'0.7rem', color:'rgba(255,255,255,0.4)', lineHeight:1.5}}>
-            Model projection only — a possible edge based on formula output, not a guaranteed result. No bet is risk-free. Use bankroll discipline.
-          </p>
         </div>
       )}
       </>)}
 
       {showFreeCalcModal && (
-        <div style={styles.freeCalcOverlay} role="dialog" aria-live="polite">
+        <div className="free-calc-overlay" style={styles.freeCalcOverlay} role="dialog" aria-live="polite">
           <div style={styles.freeCalcModal} tabIndex={-1} ref={modalRef}>
-            <div style={styles.freeCalcBadge}>✨ Free Core Preview</div>
-            <h3 style={styles.freeCalcTitle}>You have {freeCalculationsLeft ?? 0} free probability checks left</h3>
+            <div style={styles.freeCalcBadge}>Free plan</div>
+            <h3 style={styles.freeCalcTitle}>{freeCalculationsLeft ?? 0} free calculations left this month</h3>
             <p style={styles.freeCalcDescription}>
-              Upgrade to Core Access for unlimited calculations, premium insights, and uninterrupted flow.
+              Core Access gives you unlimited calculations.
             </p>
             <div style={styles.freeCalcActions}>
               <button
@@ -1563,9 +1556,9 @@ function KellyCalculator({
           ? `${betLine} ${numbers} Recommended stake: ${formatCurrency(stake)} (${stakePercentage.toFixed(2)}% of bankroll). Explain why this size fits this bet and the main risk.`
           : `${betLine} ${numbers} Kelly says there is no value. Explain briefly why passing is right here.`;
         const response = await fetchFromApi(userPrompt, systemInstruction);
-        setExplanation(extractInsightText(response.text) || 'Could not generate an analysis at this time.');
+        setExplanation(extractInsightText(response.text) || "Couldn't load the analysis.");
       } catch (e:any) {
-        setExplanation(e?.message || "Could not generate an analysis at this time.");
+        setExplanation(e?.message || "Couldn't load the analysis.");
       } finally { setIsGenerating(false); }
     };
     const t = setTimeout(getExplanation, 500);
@@ -1586,13 +1579,13 @@ function KellyCalculator({
   // Save bankroll to backend when user clicks Save button
   const handleSaveBankroll = async () => {
     if (!isAuthenticated) {
-      alert('Please login to save your bankroll.');
+      alert('Sign in to save your bankroll.');
       return;
     }
 
     const numBankroll = parseFloat(bankroll);
     if (isNaN(numBankroll) || numBankroll < 0) {
-      alert('Please enter a valid positive bankroll amount.');
+      alert('Enter a bankroll above $0.');
       return;
     }
 
@@ -1612,13 +1605,13 @@ function KellyCalculator({
 
       if (response.ok) {
         setSavedBankroll(bankroll); // Update saved value
-        alert('Bankroll saved successfully!');
+        alert('Bankroll saved.');
       } else {
-        alert('Failed to save bankroll. Please try again.');
+        alert("Couldn't save your bankroll. Try again.");
       }
     } catch (error) {
       console.error('Failed to save bankroll:', error);
-      alert('Failed to save bankroll. Please try again.');
+      alert("Couldn't save your bankroll. Try again.");
     } finally {
       setIsSavingBankroll(false);
     }
@@ -1636,7 +1629,7 @@ function KellyCalculator({
           Bankroll
           <span className="tooltip">
             <span className="help-icon">?</span>
-            <span className="tooltiptext">Total amount of money available for betting</span>
+            <span className="tooltiptext">Money set aside for betting</span>
           </span>
         </label>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
@@ -1673,14 +1666,9 @@ function KellyCalculator({
           )}
         </div>
         {validation.bankroll === false && <div className="error-message">⚠ Bankroll must be positive</div>}
-        {isAuthenticated && hasBankrollChanged && validation.bankroll !== false && (
-          <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            💡 Click "Save" to update your bankroll
-          </div>
-        )}
         {!isAuthenticated && (
           <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Default bankroll is set to $1,000. Sign in with Google to save your preferred bankroll size.
+            Sign in to save your bankroll.
           </div>
         )}
       </div>
@@ -1701,7 +1689,7 @@ function KellyCalculator({
           onChange={(e)=>setOdds(e.target.value)}
           placeholder="e.g., -110 or 150"
         />
-        {validation.odds === false && <div className="error-message">⚠ Odds must be ≤-100 or ≥100</div>}
+        {validation.odds === false && <div className="error-message">⚠ Use -100 or lower, or +100 or higher</div>}
       </div>
 
       <div className="input-group">
@@ -1709,7 +1697,7 @@ function KellyCalculator({
           Win Probability (%)
           <span className="tooltip">
             <span className="help-icon">?</span>
-            <span className="tooltiptext">Your estimated probability of winning (0-100%)</span>
+            <span className="tooltiptext">Your estimated chance this bet wins</span>
           </span>
         </label>
         <div className="slider-group">
@@ -1733,7 +1721,7 @@ function KellyCalculator({
           Kelly Fraction
           <span className="tooltip">
             <span className="help-icon">?</span>
-            <span className="tooltiptext">Half Kelly (0.5x) reduces volatility</span>
+            <span className="tooltiptext">Bet a fraction of full Kelly. Half Kelly cuts swings a lot for a small cost in growth.</span>
           </span>
         </label>
         <select id="fraction" className="input-field" value={fraction} onChange={(e)=>setFraction(e.target.value)}>
@@ -1758,15 +1746,15 @@ function KellyCalculator({
         <div className="kelly-bet-card kelly-bet-card--empty" aria-label="No game selected">
           <span className="kelly-bet-label">Your bet</span>
           <strong className="kelly-bet-pick">No game selected</strong>
-          <span className="kelly-bet-matchup">Pick a game in Games or the Probability Estimator and press “Use in Kelly Calculator” to size a specific bet.</span>
+          <span className="kelly-bet-matchup">Pick a game in Today's Games or the Estimator, then tap “Use in Kelly Calculator.”</span>
         </div>
       )}
       {hasValue ? (
         <div className="results">
-          <p>Recommended Stake{matchupData && estimationData ? ` on ${describePick(matchupData, estimationData)}` : ''}</p>
-          <h2>{formatCurrency(stake)}</h2>
+          <p>Recommended stake{matchupData && estimationData ? ` on ${describePick(matchupData, estimationData)}` : ''}</p>
+          <h2><AnimatedNumber value={stake} format={formatCurrency} /></h2>
           <div className="results-details">
-            <span>{stakePercentage.toFixed(2)}% of Bankroll</span>
+            <span>{stakePercentage.toFixed(2)}% of bankroll</span>
           </div>
 
           {/* NEW: Log Bet Button */}
@@ -1799,18 +1787,18 @@ function KellyCalculator({
             <div style={{ marginTop: '1rem', padding: '.75rem', background: 'rgba(99,102,241,.1)', borderRadius: '.5rem', textAlign: 'center' }}>
               {!isAuthenticated ? (
                 <button className="log-bet-btn" style={{ opacity: 0.8 }} onClick={onLoginRequired}>
-                  🔒 Sign in to Log Bets
+                  🔒 Sign in to log bets
                 </button>
               ) : (
                 <p style={{ color: 'var(--text-muted)', fontSize: '.9rem', margin: 0, textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>
-                  Pick a game first to log this bet
+                  Pick a game to log this bet
                 </p>
               )}
             </div>
           )}
         </div>
       ) : (
-        <div className="results no-value"><h2>No Value - Do Not Bet</h2></div>
+        <div className="results no-value"><h2>No edge at these odds</h2></div>
       )}
 
       {impliedProb !== null && edge !== null && (
@@ -1826,11 +1814,11 @@ function KellyCalculator({
           fontSize: '0.9rem'
         }}>
           <div>
-            <span style={{color: 'var(--text-muted)', display:'block', fontSize:'.75rem'}}>Implied Win %</span>
+            <span style={{color: 'var(--text-muted)', display:'block', fontSize:'.75rem'}}>Implied win %</span>
             <strong>{impliedProb.toFixed(1)}%</strong>
           </div>
           <div style={{textAlign: 'right'}}>
-            <span style={{color: 'var(--text-muted)', display:'block', fontSize:'.75rem'}}>Your Edge</span>
+            <span style={{color: 'var(--text-muted)', display:'block', fontSize:'.75rem'}}>Your edge</span>
             <strong style={{color: edgeColor}}>
               {edge > 0 ? '+' : ''}{edge.toFixed(1)}%
             </strong>
@@ -1839,11 +1827,11 @@ function KellyCalculator({
       )}
 
       <div className="analyst-insight">
-        <h3 style={{marginTop:0}}>Analyst's Insight</h3>
+        <h3 style={{marginTop:0}}>Analyst's insight</h3>
         {isGenerating && (
           <p style={{display:'flex', alignItems:'center'}}>
             <span className="loading-spinner"></span>
-            Analyst is analyzing your bet...
+            Analyzing…
           </p>
         )}
         {!isGenerating && explanation && <p>{explanation}</p>}
@@ -1852,7 +1840,7 @@ function KellyCalculator({
       {history.length > 0 && (
         <div className="history-panel">
           <h3 style={{marginTop:0, marginBottom:'.75rem', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-            <span>Recent Calculations</span>
+            <span>Recent calculations</span>
             <button
               className="btn-secondary"
               style={{width:'auto', padding:'.3rem .6rem', fontSize:'.8rem'}}
@@ -2449,13 +2437,13 @@ function App() {
               )}
               {activeTab === CONSTANTS.TABS.WALTERS && (
                 <div className="panel">
-                  <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading Walters Protocol...</div>}>
+                  <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading…</div>}>
                     <WaltersEstimator onApplyToKelly={handleWaltersApplyToKelly} prefill={waltersPrefill} />
                   </Suspense>
                 </div>
               )}
               {activeTab === CONSTANTS.TABS.DAILY_GAMES && (
-                <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading today's games...</div>}>
+                <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading today's games…</div>}>
                   <DailyGamesView onSelectGame={handleDailyGameSelect} />
                 </Suspense>
               )}
@@ -2501,24 +2489,13 @@ function App() {
                 <button className="doc-close" type="button" onClick={() => setIsDocOpen(false)} aria-label="Close documentation">
                   Close
                 </button>
-                <h2 style={{marginTop:0, marginBottom:'0.5rem'}}>How this app works</h2>
-                <p style={{color:'var(--text-muted)', marginTop:0}}>
-                  Follow these steps to move from matchup stats to a fully logged bet:
-                </p>
+                <h2 style={{marginTop:0, marginBottom:'0.5rem'}}>How it works</h2>
 
                 <ol style={{paddingLeft:'1.25rem', lineHeight:1.6, color:'var(--text-muted)'}}>
-                  <li>
-                    Start in <strong>Sports Matchups</strong> (or tap a game in <strong>Today's Games</strong>) to load team stats for both sides.
-                  </li>
-                  <li>
-                    Move to the <strong>Probability Estimator</strong>, enter the line, choose home/away, and hit <strong>Calculate Probability</strong>.
-                  </li>
-                  <li>
-                    Switch to the <strong>Kelly Calculator</strong>, enter your bankroll and odds, and get your optimal bet size.
-                  </li>
-                  <li>
-                    Use <strong>Log Bet</strong> to save the wager and track results in <strong>Bet History</strong>.
-                  </li>
+                  <li>Tap a game in <strong>Today's Games</strong> to load both teams' stats and the line.</li>
+                  <li>In the <strong>Probability Estimator</strong>, hit <strong>Calculate probability</strong>.</li>
+                  <li>In the <strong>Kelly Calculator</strong>, set your bankroll and odds to get the stake.</li>
+                  <li><strong>Log bet</strong> to track it in <strong>Bet History</strong>.</li>
                 </ol>
 
                 <h3 style={{margin:'1rem 0 0.35rem'}}>Audio walkthroughs</h3>
@@ -2542,13 +2519,13 @@ function App() {
                   aria-expanded={isDocOpen}
                   aria-controls="app-documentation"
                 >
-                  <span>{isDocOpen ? 'Hide guide & audio walkthroughs' : 'Show guide & audio walkthroughs'}</span>
+                  <span>{isDocOpen ? 'Hide guide' : 'How it works'}</span>
                   <span className={`doc-chevron ${isDocOpen ? 'open' : ''}`} aria-hidden>▾</span>
                 </button>
 
                 <div style={{ marginTop: '0.75rem', textAlign: 'center' }}>
                   <button id="demoPopoverBtn" className="demo-btn" type="button">
-                    🎬 Watch Demo
+                    🎬 Watch demo
                   </button>
                 </div>
 

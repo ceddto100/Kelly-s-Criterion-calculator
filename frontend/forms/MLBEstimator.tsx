@@ -297,7 +297,7 @@ export default function MLBEstimator({ onUseInKelly, initialFields }: Props) {
   return (
     <div className="mlb-estimator">
       {/* Team pickers — autofill every stat from /stats/mlb/*.csv */}
-      <SectionLabel>Pick teams (autofills from the MLB stat CSVs)</SectionLabel>
+      <SectionLabel>Pick teams (stats fill in automatically)</SectionLabel>
       <div className="stats-grid" style={{ marginBottom: "1rem" }}>
         <h4 className="grid-header">Matchup</h4>
         <h4 className="grid-header">Home</h4>
@@ -554,12 +554,12 @@ export default function MLBEstimator({ onUseInKelly, initialFields }: Props) {
 
       {!canCalculate && (
         <p style={{ textAlign: "center", fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginTop: "1rem" }}>
-          Pick both teams above, or enter at least one offense stat (wRC+, wOBA, OPS or R/G) for each team.
+          Pick both teams, or enter an offense stat (wRC+, wOBA, OPS or R/G) for each.
         </p>
       )}
 
       <button className="btn-primary btn-calculate" onClick={handleCalculate} disabled={!canCalculate}>
-        Run Projection
+        Run projection
       </button>
 
       {result && <ProjectionResultCard result={result} onUseInKelly={onUseInKelly} />}

@@ -583,7 +583,7 @@ export default function DailyGamesView({
     } catch (e) {
       if (e instanceof TeamsNotFoundError) {
         setSelectError(
-          `${e.message}. Open the Probability Estimator and enter this matchup manually.`,
+          `${e.message}. Enter this matchup in the Probability Estimator.`,
         );
       } else {
         setSelectError(e instanceof Error ? e.message : 'Could not load that matchup.');
@@ -628,7 +628,7 @@ export default function DailyGamesView({
               ? `This week's college football slate${cfbData?.meta?.week ? ` · week ${cfbData.meta.week}` : ''}${
                   cfbData?.meta?.updatedAt ? ` · updated ${new Date(cfbData.meta.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''
                 }`
-              : `Live slate with model projections. ${new Date().toLocaleDateString()}`}
+              : new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
           </p>
         </div>
         <button onClick={() => load(sport)} style={styles.refreshBtn} disabled={loading}>
@@ -652,9 +652,9 @@ export default function DailyGamesView({
       {onSelectGame && (
         <div style={styles.tapHint} role="note">
           <span>
-            Tap any game to load its prediction
+            Tap a game to open it
             <span style={styles.tapHintSub}>
-              {sport === 'CFB' ? 'Opens in the Walters Protocol' : 'Opens in the Probability Estimator'}
+              {sport === 'CFB' ? 'in the Walters Protocol' : 'in the Probability Estimator'}
             </span>
           </span>
         </div>
@@ -662,7 +662,7 @@ export default function DailyGamesView({
 
       {error && (
         <div style={styles.errorBox}>
-          Couldn't load {sport} games: {error}. The live feed may be unavailable right now.
+          Couldn't load {sport} games: {error}.
         </div>
       )}
 
@@ -694,11 +694,10 @@ export default function DailyGamesView({
           {sport === 'CFB' ? (
             cfbGames.length === 0 ? (
               <div style={styles.empty}>
-                No college football games in <code>/stats/cfb/cfb_slate.csv</code> yet. Once the
-                CFBD_API_KEY secret is added, the stats workflow refreshes this week's slate twice a day.
+                No college football games this week yet.
               </div>
             ) : visibleCfbGames.length === 0 ? (
-              <div style={styles.empty}>No Top 25 teams are left on this week's slate. Switch to All FBS.</div>
+              <div style={styles.empty}>No Top 25 games left this week.</div>
             ) : (
               visibleCfbGames.map((g) => (
                 <CFBGameCard
@@ -711,8 +710,7 @@ export default function DailyGamesView({
           ) : sport === 'MLB' ? (
             mlbGames.length === 0 ? (
               <div style={styles.empty}>
-                No MLB games in <code>/stats/mlb/mlb_slate.csv</code> for today. Run the stat
-                updater (or the stat-fetching agent) to refresh the slate.
+                No MLB games today.
               </div>
             ) : (
               mlbGames.map((g) => (
@@ -739,9 +737,7 @@ export default function DailyGamesView({
         </>
       )}
 
-      <p style={styles.disclaimer}>
-        Predictions are model estimates and do not account for injuries — check injury news before betting.
-      </p>
+      {sport !== 'MLB' && <p style={styles.disclaimer}>Projections don't factor in injuries.</p>}
     </div>
   );
 }
