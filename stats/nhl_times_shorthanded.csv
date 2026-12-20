@@ -7,17 +7,17 @@
 "Detroit Red Wings","DET",3.14
 "New York Islanders","NYI",3.2
 "Nashville Predators","NSH",3.26
-"New Jersey Devils","NJD",3.26
 "Washington Capitals","WSH",3.31
 "Pittsburgh Penguins","PIT",3.33
 "Chicago Blackhawks","CHI",3.34
-"Calgary Flames","CGY",3.36
+"New Jersey Devils","NJD",3.36
+"Calgary Flames","CGY",3.38
 "Seattle Kraken","SEA",3.38
 "New York Rangers","NYR",3.61
 "Buffalo Sabres","BUF",3.63
 "Vegas Golden Knights","VGK",3.67
-"Anaheim Ducks","ANA",3.68
 "Minnesota Wild","MIN",3.68
+"Anaheim Ducks","ANA",3.68
 "Vancouver Canucks","VAN",3.76
 "Carolina Hurricanes","CAR",3.77
 "Philadelphia Flyers","PHI",3.78
@@ -25,9 +25,9 @@
 "Edmonton Oilers","EDM",3.81
 "Montreal Canadiens","MTL",3.89
 "Los Angeles Kings","LAK",4.03
-"Boston Bruins","BOS",4.06
+"Boston Bruins","BOS",4.09
 "Tampa Bay Lightning","TBL",4.09
 "Utah Mammoth","UTA",4.11
+"Florida Panthers","FLA",4.22
 "San Jose Sharks","SJS",4.26
-"Florida Panthers","FLA",4.29
 "Ottawa Senators","OTT",4.41

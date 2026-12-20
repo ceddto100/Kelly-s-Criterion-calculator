@@ -3,18 +3,18 @@
 "New York Knicks","NY",106.6
 "San Antonio Spurs","SA",106.6
 "Detroit Pistons","DET",106.9
-"Charlotte Hornets","CHA",108.5
 "Minnesota Timberwolves","MIN",108.5
-"Orlando Magic","ORL",109.1
+"Orlando Magic","ORL",108.7
+"Charlotte Hornets","CHA",108.9
 "Houston Rockets","HOU",109.5
 "Memphis Grizzlies","MEM",109.7
-"Portland Trail Blazers","POR",110.5
+"Portland Trail Blazers","POR",110.4
 "Oklahoma City Thunder","OKC",110.7
+"Atlanta Hawks","ATL",111.5
+"Dallas Mavericks","DAL",111.7
 "Toronto Raptors","TOR",111.7
-"Dallas Mavericks","DAL",111.8
 "Los Angeles Lakers","LAL",112.1
 "Philadelphia 76ers","PHI",112.1
-"Atlanta Hawks","ATL",112.3
 "Indiana Pacers","IND",113.6
 "Golden State Warriors","GS",113.7
 "Phoenix Suns","PHX",114.4
@@ -26,6 +26,6 @@
 "Utah Jazz","UTAH",117.4
 "Cleveland Cavaliers","CLE",117.7
 "Sacramento Kings","SAC",118.1
-"Chicago Bulls","CHI",118.5
+"Chicago Bulls","CHI",118.9
 "New Orleans Pelicans","NO",119.9
 "Milwaukee Bucks","MIL",120.6
