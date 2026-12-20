@@ -1,19 +1,19 @@
 "team","abbreviation","ppg"
 "Houston Rockets","HOU",118.5
 "Miami Heat","MIA",118.4
-"Los Angeles Lakers","LAL",117.8
+"Los Angeles Lakers","LAL",117.7
 "San Antonio Spurs","SA",116.4
 "Minnesota Timberwolves","MIN",116
 "Memphis Grizzlies","MEM",115.8
-"Denver Nuggets","DEN",115.5
 "Cleveland Cavaliers","CLE",115.1
-"Chicago Bulls","CHI",115
-"Atlanta Hawks","ATL",114.4
+"Denver Nuggets","DEN",115.1
+"Chicago Bulls","CHI",114.7
 "New Orleans Pelicans","NO",114.2
+"Atlanta Hawks","ATL",113.9
+"Portland Trail Blazers","POR",113.8
 "Boston Celtics","BOS",113.7
-"Portland Trail Blazers","POR",113.6
+"Dallas Mavericks","DAL",113.7
 "Indiana Pacers","IND",113.4
-"Dallas Mavericks","DAL",113.2
 "Golden State Warriors","GS",113.1
 "Phoenix Suns","PHX",113.1
 "Oklahoma City Thunder","OKC",113
@@ -24,8 +24,8 @@
 "Utah Jazz","UTAH",110.7
 "Milwaukee Bucks","MIL",110.1
 "New York Knicks","NY",109.4
-"Orlando Magic","ORL",109.1
 "Washington Wizards","WSH",109
+"Orlando Magic","ORL",108.4
 "LA Clippers","LAC",108.3
 "Sacramento Kings","SAC",106.8
-"Charlotte Hornets","CHA",103.7
+"Charlotte Hornets","CHA",103.8
