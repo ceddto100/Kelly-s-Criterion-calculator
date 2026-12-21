@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const { User } = require('../config/database');
 const { UnauthorizedError } = require('../middleware/errorHandler');
 
-const FREE_MONTHLY_CALCULATIONS = 3;
+const FREE_MONTHLY_CALCULATIONS = 7;
 const UNLIMITED_EMAILS = new Set(['cartercedrick35@gmail.com']);
 const normalizeEmail = (value) => (value || '').trim().toLowerCase();
 
@@ -14,7 +14,7 @@ const isSameMonth = (dateA, dateB) => (
 /**
  * Determine whether a user can run a calculation.
  * - Subscribed users are always allowed.
- * - Unsubscribed users get 3 calculations per calendar month.
+ * - Unsubscribed users get FREE_MONTHLY_CALCULATIONS (7) per calendar month.
  */
 async function canUserCalculate(userIdentifier) {
   if (!userIdentifier) {
@@ -66,5 +66,6 @@ async function canUserCalculate(userIdentifier) {
 }
 
 module.exports = {
-  canUserCalculate
+  canUserCalculate,
+  FREE_MONTHLY_CALCULATIONS
 };
