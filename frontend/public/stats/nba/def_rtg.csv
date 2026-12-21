@@ -1,31 +1,31 @@
 "team","abbreviation","def_rtg"
-"Boston Celtics","BOS",105.5
-"San Antonio Spurs","SA",105.6
 "Minnesota Timberwolves","MIN",106.1
+"Boston Celtics","BOS",107.2
+"San Antonio Spurs","SA",107.3
 "New York Knicks","NY",108.4
-"Detroit Pistons","DET",108.6
-"Memphis Grizzlies","MEM",109.1
-"Houston Rockets","HOU",109.4
-"Oklahoma City Thunder","OKC",109.9
-"Atlanta Hawks","ATL",110
-"Portland Trail Blazers","POR",110.5
-"Indiana Pacers","IND",111.2
-"Miami Heat","MIA",111.5
-"Golden State Warriors","GS",112.1
+"Portland Trail Blazers","POR",108.5
+"Atlanta Hawks","ATL",110.3
+"Los Angeles Lakers","LAL",110.3
+"Detroit Pistons","DET",110.5
+"Orlando Magic","ORL",110.5
+"Dallas Mavericks","DAL",110.6
+"Memphis Grizzlies","MEM",111
+"Houston Rockets","HOU",111.3
+"Oklahoma City Thunder","OKC",112
 "Philadelphia 76ers","PHI",112.1
-"Los Angeles Lakers","LAL",112.2
-"Toronto Raptors","TOR",112.2
-"Orlando Magic","ORL",112.5
-"Dallas Mavericks","DAL",112.6
-"Phoenix Suns","PHX",113.4
-"LA Clippers","LAC",114.2
-"Utah Jazz","UTAH",114.6
-"Charlotte Hornets","CHA",115.1
-"Washington Wizards","WSH",115.1
-"Brooklyn Nets","BKN",115.7
-"Cleveland Cavaliers","CLE",115.7
-"Sacramento Kings","SAC",116
-"New Orleans Pelicans","NO",116.6
-"Chicago Bulls","CHI",117.1
-"Denver Nuggets","DEN",117.2
-"Milwaukee Bucks","MIL",118.1
+"Charlotte Hornets","CHA",112.9
+"Miami Heat","MIA",113.5
+"Indiana Pacers","IND",113.6
+"Golden State Warriors","GS",114.1
+"Toronto Raptors","TOR",114.1
+"Denver Nuggets","DEN",114.9
+"Chicago Bulls","CHI",115
+"Phoenix Suns","PHX",115.6
+"Utah Jazz","UTAH",116.5
+"LA Clippers","LAC",117
+"Washington Wizards","WSH",117.1
+"Brooklyn Nets","BKN",117.8
+"Cleveland Cavaliers","CLE",117.8
+"Sacramento Kings","SAC",118.2
+"New Orleans Pelicans","NO",118.6
+"Milwaukee Bucks","MIL",120.1
