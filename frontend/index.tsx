@@ -676,10 +676,9 @@ function ProbabilityEstimator({
       const accessData = await accessResponse.json();
 
       if (!accessData.allowed) {
-        if (accessData.url) {
-          window.location.assign(accessData.url);
-          return;
-        }
+        // Out of free calculations: send them to the Core Access payment link.
+        await openUpgradeCheckout();
+        return;
         throw new Error(accessData.reason || 'Subscription required');
       }
 
