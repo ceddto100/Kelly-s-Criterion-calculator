@@ -1,31 +1,31 @@
 "team","abbreviation","rebound_margin"
-"Charlotte Hornets","CHA",6
+"Charlotte Hornets","CHA",6.8
 "Houston Rockets","HOU",5.4
-"Orlando Magic","ORL",4.4
-"Memphis Grizzlies","MEM",4.3
-"Portland Trail Blazers","POR",4.2
-"Minnesota Timberwolves","MIN",4.1
-"San Antonio Spurs","SA",3.4
+"Memphis Grizzlies","MEM",4.6
+"Orlando Magic","ORL",4.3
+"Minnesota Timberwolves","MIN",3.8
+"Portland Trail Blazers","POR",3.8
+"San Antonio Spurs","SA",3.5
 "Boston Celtics","BOS",2.3
-"New York Knicks","NY",2
+"New York Knicks","NY",1.9
 "Golden State Warriors","GS",1.7
-"Brooklyn Nets","BKN",0.8
+"Brooklyn Nets","BKN",1.1
 "Atlanta Hawks","ATL",0.5
 "Dallas Mavericks","DAL",0.5
 "Oklahoma City Thunder","OKC",0.1
 "Utah Jazz","UTAH",-0.2
+"Los Angeles Lakers","LAL",-0.3
 "Cleveland Cavaliers","CLE",-0.4
-"Los Angeles Lakers","LAL",-0.7
-"Miami Heat","MIA",-0.9
 "Toronto Raptors","TOR",-0.9
-"Indiana Pacers","IND",-2.2
-"Sacramento Kings","SAC",-2.3
-"Chicago Bulls","CHI",-2.8
-"Milwaukee Bucks","MIL",-2.8
-"Phoenix Suns","PHX",-2.8
-"New Orleans Pelicans","NO",-3
+"Miami Heat","MIA",-1.2
+"Sacramento Kings","SAC",-2.2
+"Chicago Bulls","CHI",-2.3
+"Indiana Pacers","IND",-2.5
+"Phoenix Suns","PHX",-2.5
+"Milwaukee Bucks","MIL",-2.9
 "Denver Nuggets","DEN",-3.3
+"New Orleans Pelicans","NO",-3.3
 "Washington Wizards","WSH",-3.9
-"Philadelphia 76ers","PHI",-4.5
 "Detroit Pistons","DET",-4.7
 "LA Clippers","LAC",-5
+"Philadelphia 76ers","PHI",-5.3
