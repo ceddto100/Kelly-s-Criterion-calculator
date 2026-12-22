@@ -57,15 +57,17 @@ const DEFAULT_AMERICAN_ODDS = -110;
 const IMPLIED_PROB_AT_MINUS_110 = 52.38;
 const IMPLIED_ODDS_FALLBACK = -110;
 
-// Gap picks: every lean whose model probability is at least GAP_PICK_MIN_GAP
+// Gap picks (opt-in, off by default: leans are recorded and graded as
+// projections, not bet): every lean whose model probability is at least GAP_PICK_MIN_GAP
 // points above the market's fair probability (the green gaps on the Lab's
-// leans panel) is logged, sized by fractional Kelly on the model's own
+// leans panel) is logged as a bet, sized by fractional Kelly on the model's own
 // probability at its real price, capped at GAP_PICK_STAKE_PCT of the bankroll.
 const GAP_PICK_STAKE_PCT = parseFloat(process.env.DAILY_GAP_PICK_STAKE_PCT || '5') || 5;
 export const GAP_PICK_MIN_GAP = parseFloat(process.env.DAILY_GAP_PICK_MIN_GAP || '3') || 3;
-// No single auto-logged bet stakes more than this share of the bankroll,
-// whatever Kelly says: model probabilities can run well past the market's.
-export const MAX_STAKE_PCT = parseFloat(process.env.DAILY_MAX_STAKE_PCT || '5') || 5;
+// Optional ceiling on one auto-logged bet, as a share of the bankroll. Off (100)
+// by default so the stake is the actual fractional-Kelly amount; a low cap makes
+// most bets the same size (5% of $4,000 = $200 for anything over ~57% at -110).
+export const MAX_STAKE_PCT = parseFloat(process.env.DAILY_MAX_STAKE_PCT || '100') || 100;
 
 // Version tag stored with every recorded projection so backtests can compare
 // model iterations head-to-head. Bump when the formulas/config change materially.
@@ -227,10 +229,9 @@ export interface DailyCalcOptions {
   allPicksSports?: PickCandidate['sport'][];
   /**
    * Gap picks: log every lean with a green gap (model at least GAP_PICK_MIN_GAP
-   * points above the market) as a flat-stake bet to the admin, so it is graded
-   * in the Founder's Track Record. Each game is logged at most once, so re-runs
-   * only add games whose line was posted later. Defaults to true whenever
-   * logBets is on.
+   * points above the market) as a fractional-Kelly bet to the admin. Each game
+   * is logged at most once. Defaults to false: leans are always recorded as
+   * tracked projections, but only Kelly picks are logged as bets.
    */
   gapPick?: boolean;
 }
@@ -473,8 +474,8 @@ function breakEvenFromOdds(odds: number): number {
 }
 
 /**
- * Fractional-Kelly stake at a side's own price, capped at `maxPct` of the
- * bankroll. Zero when the probability does not beat the price's break-even.
+ * Fractional-Kelly stake at a side's own price, limited to `maxPct` of the
+ * bankroll (no limit by default). Zero when the probability does not beat the price's break-even.
  */
 export function cappedKellyStake(
   bankroll: number,
@@ -1365,7 +1366,7 @@ export async function runDailyCalculations(options: DailyCalcOptions = {}): Prom
     randomPicks = 0,
     allPicks = false,
     allPicksSports = DEFAULT_ALL_PICKS_SPORTS,
-    gapPick = true,
+    gapPick = false,
   } = options;
   let { bankroll } = options;
   // In random-/all-picks mode only the chosen picks get logged; the per-game
@@ -1617,7 +1618,7 @@ export const runDailyCalcInputSchema = z.object({
   gapPick: z
     .boolean()
     .optional()
-    .describe('Log every lean with a green model-vs-market gap (+3 or more) as a fractional-Kelly bet (capped at 5% of bankroll), once per game. Defaults to true.'),
+    .describe('Log every lean with a green model-vs-market gap (+3 or more) as a fractional-Kelly bet (capped at 5% of bankroll), once per game. Defaults to false: leans are recorded as projections, not bet.'),
 });
 
 export async function handleRunDailyCalc(

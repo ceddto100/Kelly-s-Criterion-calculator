@@ -129,7 +129,7 @@ export function ModelLeans() {
       </ul>
       {leans.length > SHOW && <button type="button" className="ml-more" onClick={() => setAll(v => !v)}>{all ? 'Show fewer' : `Show all ${leans.length} leans`}</button>}
     </>}
-    <p className="tp-foot">Gap = model minus market. NHL totals are blended toward the market. Gaps of +3 or more are bet as gap picks (half Kelly, max 5% of bankroll) in the Founder's Track Record.</p>
+    <p className="tp-foot">Gap = model minus market. NHL totals are blended toward the market. Leans are recorded, not bet: only picks that beat their price's break-even are logged, at half Kelly, in the Founder's Track Record.</p>
   </section>;
 }
 

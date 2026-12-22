@@ -69,6 +69,10 @@ describe('cappedKellyStake', () => {
     expect(big.stakePercentage).toBe(5);
     expect(big.stake).toBe(50);
     expect(big.capped).toBe(true);
+    // No cap by default: the stake follows the edge.
+    expect(cappedKellyStake(4000, 57.7, -110, 0.5).stake).toBeCloseTo(223.2, 0);
+    expect(cappedKellyStake(4000, 63, -110, 0.5).stake).toBeCloseTo(446, 0);
+    expect(cappedKellyStake(4000, 74.3, -110, 0.5).stake).toBeCloseTo(920.6, 0);
     // Below break-even: no stake.
     expect(cappedKellyStake(1000, 52, -110, 0.5, 5).stake).toBe(0);
   });
