@@ -44,11 +44,11 @@ Against closing lines, no weighting of these season stats beat the market out of
 - NFL, 1,673 games (2020-2026), with weights fitted on 2010-2019: 48.8-50.7% for every feature set.
 - `validate.ts` on the production code at −110: NBA 563-579 (49.3%), NFL 1,627-1,609 (50.3%).
 
-Break-even at −110 is 52.4%. The edges the model shows are therefore its own opinion, not a proven market inefficiency. The live record, graded daily, is the test. Model-only probabilities are overconfident against the line (NBA Brier 0.264, NFL 0.261, where a coin flip scores 0.250), so stakes are bounded:
+Break-even at −110 is 52.4%. The edges the model shows are therefore its own opinion, not a proven market inefficiency. The live record, graded daily, is the test. Model-only probabilities are overconfident against the line (NBA Brier 0.264, NFL 0.261, where a coin flip scores 0.250), so stakes are reduced from full Kelly:
 
 - **Fractional Kelly:** the daily run uses half Kelly (`DAILY_KELLY_FRACTION`).
-- **Stake cap:** no auto-logged bet stakes more than `DAILY_MAX_STAKE_PCT` (default 5%) of the bankroll.
-- **Gap picks:** now Kelly-sized on the model's probability at the real price, capped at `DAILY_GAP_PICK_STAKE_PCT` (default 5%; it used to be a flat stake). A lean that does not beat its price's break-even is not logged, and a game already staked as a regular Kelly pick is not staked again as a gap pick.
+- **Stake cap (optional):** set `DAILY_MAX_STAKE_PCT` to limit any one auto-logged bet to that share of the bankroll. It is off by default, so each stake is the actual half-Kelly amount. The earlier 5% default put most bets at the same size.
+- **Model leans:** recorded and graded as projections, not logged as bets. Logging them as **gap picks** is opt-in (`gapPick: true`): Kelly-sized on the model's probability at the real price, capped at `DAILY_GAP_PICK_STAKE_PCT` (default 5%). A lean that does not beat its price's break-even is not logged, and a game already staked as a regular Kelly pick is not staked again as a gap pick.
 
 The weekly calibration still fits NBA and NFL trust from closing-line history and live tracking. It is informational for those sports and no longer changes their prices.
 
