@@ -12,11 +12,11 @@
 "Brooklyn Nets","BKN",1.1
 "Atlanta Hawks","ATL",0.5
 "Dallas Mavericks","DAL",0.5
-"Oklahoma City Thunder","OKC",0.1
+"Oklahoma City Thunder","OKC",0.3
 "Utah Jazz","UTAH",-0.2
 "Los Angeles Lakers","LAL",-0.3
 "Cleveland Cavaliers","CLE",-0.4
-"Toronto Raptors","TOR",-0.9
+"Toronto Raptors","TOR",-1
 "Miami Heat","MIA",-1.2
 "Sacramento Kings","SAC",-2.2
 "Chicago Bulls","CHI",-2.3
@@ -25,7 +25,7 @@
 "Milwaukee Bucks","MIL",-2.9
 "Denver Nuggets","DEN",-3
 "New Orleans Pelicans","NO",-3.3
-"Washington Wizards","WSH",-3.9
+"Washington Wizards","WSH",-3.6
 "Detroit Pistons","DET",-4.7
 "LA Clippers","LAC",-5.1
 "Philadelphia 76ers","PHI",-5.3
