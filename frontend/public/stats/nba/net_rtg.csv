@@ -1,31 +1,31 @@
 "team","abbreviation","net_rtg"
-"San Antonio Spurs","SA",10.5
-"Boston Celtics","BOS",9.4
-"Houston Rockets","HOU",9
-"Minnesota Timberwolves","MIN",7.3
-"Memphis Grizzlies","MEM",5.9
-"Los Angeles Lakers","LAL",5.6
-"Detroit Pistons","DET",3.3
-"Portland Trail Blazers","POR",2.7
-"Oklahoma City Thunder","OKC",2.6
+"San Antonio Spurs","SA",9.8
+"Boston Celtics","BOS",9.2
+"Houston Rockets","HOU",9.2
+"Memphis Grizzlies","MEM",6.7
+"Minnesota Timberwolves","MIN",6.6
+"Los Angeles Lakers","LAL",4.7
+"Detroit Pistons","DET",3
+"Atlanta Hawks","ATL",2.8
 "Dallas Mavericks","DAL",2.4
-"Atlanta Hawks","ATL",2.2
-"Miami Heat","MIA",1.9
-"New York Knicks","NY",1.8
-"Indiana Pacers","IND",1.1
-"Denver Nuggets","DEN",0.5
-"Orlando Magic","ORL",0.2
-"Golden State Warriors","GS",-0.3
-"Phoenix Suns","PHX",-0.5
-"Toronto Raptors","TOR",-0.9
-"Philadelphia 76ers","PHI",-1.7
-"Cleveland Cavaliers","CLE",-1.8
-"Brooklyn Nets","BKN",-3.7
-"Chicago Bulls","CHI",-3.8
-"Charlotte Hornets","CHA",-5
-"New Orleans Pelicans","NO",-5.7
-"Utah Jazz","UTAH",-6.3
-"Washington Wizards","WSH",-6.3
-"LA Clippers","LAC",-7.9
-"Milwaukee Bucks","MIL",-10.1
-"Sacramento Kings","SAC",-11.9
+"Oklahoma City Thunder","OKC",2.4
+"Portland Trail Blazers","POR",2.4
+"New York Knicks","NY",1.9
+"Miami Heat","MIA",1.6
+"Denver Nuggets","DEN",1.2
+"Indiana Pacers","IND",1
+"Orlando Magic","ORL",0.4
+"Golden State Warriors","GS",-0.5
+"Toronto Raptors","TOR",-1.1
+"Cleveland Cavaliers","CLE",-1.5
+"Phoenix Suns","PHX",-1.6
+"Philadelphia 76ers","PHI",-2.1
+"Chicago Bulls","CHI",-2.9
+"Charlotte Hornets","CHA",-4.1
+"Brooklyn Nets","BKN",-4.4
+"Utah Jazz","UTAH",-5.8
+"New Orleans Pelicans","NO",-6.1
+"Washington Wizards","WSH",-6.2
+"LA Clippers","LAC",-7.5
+"Milwaukee Bucks","MIL",-10.9
+"Sacramento Kings","SAC",-11.7
