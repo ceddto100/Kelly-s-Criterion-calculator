@@ -1,5 +1,5 @@
 "team","abbreviation","pace"
-"Miami Heat","MIA",103.9
+"Miami Heat","MIA",103.8
 "Chicago Bulls","CHI",103.6
 "Atlanta Hawks","ATL",102.9
 "Utah Jazz","UTAH",102.4
@@ -11,8 +11,8 @@
 "Indiana Pacers","IND",101.7
 "Los Angeles Lakers","LAL",101.4
 "Cleveland Cavaliers","CLE",101.3
-"Denver Nuggets","DEN",101.3
 "Dallas Mavericks","DAL",100.9
+"LA Clippers","LAC",100.9
 "San Antonio Spurs","SA",100.4
 "Memphis Grizzlies","MEM",100.3
 "Oklahoma City Thunder","OKC",100.2
@@ -21,10 +21,10 @@
 "Washington Wizards","WSH",100
 "Brooklyn Nets","BKN",99.8
 "Philadelphia 76ers","PHI",99.8
+"Denver Nuggets","DEN",99.5
 "Toronto Raptors","TOR",99.4
-"Boston Celtics","BOS",99.2
-"Golden State Warriors","GS",99.2
-"LA Clippers","LAC",99.2
+"Boston Celtics","BOS",99.3
+"Golden State Warriors","GS",99.3
 "Detroit Pistons","DET",98.7
 "Orlando Magic","ORL",98.4
 "New York Knicks","NY",98.3
