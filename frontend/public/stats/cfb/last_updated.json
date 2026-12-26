@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T18:18:56.019Z",
+  "updatedAt": "2026-12-26T04:31:31.094Z",
   "season": 2026,
   "seasonType": "postseason",
   "week": 1,
@@ -11,7 +11,7 @@
   "ratingsUpdatedAt": "2026-12-22T18:44:40.377Z",
   "poll": "Playoff Committee Rankings, week 15",
   "apiCalls": 3,
-  "picksPending": 5,
+  "picksPending": 7,
   "picksLogged": 297,
   "modelVersion": "walters-cfb-2026.12-v3",
   "venueElevationUnit": "meters",
