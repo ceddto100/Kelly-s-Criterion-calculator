@@ -6,8 +6,8 @@
  */
 
 import { readFileSync, existsSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { resolve } from 'path';
+import { statsDirectory } from './statsDirectory.js';
 
 // ============================================================================
 // TYPES
@@ -236,38 +236,11 @@ function parseCSVLine(line: string): string[] {
 // ============================================================================
 
 function getStatsBasePath(): string {
-  if (statsBasePath) {
-    return statsBasePath;
+  if (!statsBasePath) {
+    statsBasePath = statsDirectory();
+    console.log(`[StatsLoader] Reading stats from: ${statsBasePath}`);
   }
-
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = dirname(__filename);
-
-  // Multiple possible paths depending on how server is run
-  const possiblePaths = [
-    // From compiled dist folder
-    resolve(__dirname, '../../../frontend/public/stats'),
-    resolve(__dirname, '../../../../frontend/public/stats'),
-    // From source folder
-    resolve(__dirname, '../../../frontend/public/stats'),
-    // From project root
-    resolve(process.cwd(), 'frontend/public/stats'),
-    resolve(process.cwd(), '../frontend/public/stats'),
-    // Absolute fallback
-    '/home/user/Kelly-s-Criterion-calculator/frontend/public/stats'
-  ];
-
-  for (const path of possiblePaths) {
-    if (existsSync(path)) {
-      console.log(`[StatsLoader] Found stats at: ${path}`);
-      statsBasePath = path;
-      return path;
-    }
-  }
-
-  const error = `Could not find stats directory. Tried paths:\n${possiblePaths.map(p => `  - ${p}`).join('\n')}`;
-  console.error(`[StatsLoader] ${error}`);
-  throw new Error(error);
+  return statsBasePath;
 }
 
 function loadCSVFile(filePath: string): Record<string, string>[] {

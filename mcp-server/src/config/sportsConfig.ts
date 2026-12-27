@@ -15,11 +15,17 @@
  *     0.12 per 15 yards, turnovers 0.23 ± 0.56 (noise; kept at 0), home 1.7
  *     since 2018, residual SD 13.2-13.5. Without yardage, points carry 1.05.
  *
- * `pricing: 'model'` — the bet probability is the model's own
+ * `pricing: 'model'` (NFL, CFB, CBB) — the bet probability is the model's own
  * Φ((margin + spread) / σ) against the posted line, so the projection creates
- * the edge Kelly sizes. (NHL keeps its market-anchored `marketTrust`, learned
- * weekly by scripts/backtest/calibrate.ts.) `marketTrust`/`marketGapScale`
- * remain only for 'anchored' pricing and the informational tracking fit.
+ * the edge Kelly sizes.
+ *
+ * `pricing: 'anchored'` (NBA) — the probability starts from the posted line and
+ * moves toward the model by `marketTrust`, learned weekly by
+ * scripts/backtest/calibrate.ts (NHL totals work the same way). NBA returned to
+ * it in December 2026: on 4,380 replayed bets at closing lines the
+ * model's own probability claimed 60.8% and won 50.3%.
+ *
+ * For 'model' sports `marketTrust`/`marketGapScale` are informational only.
  */
 import { CALIBRATION } from './calibration.generated.js';
 
@@ -37,7 +43,7 @@ export const BASKETBALL_CONFIG = {
   // NBA: net-efficiency gap at the shared pace plus rebound and turnover
   // margins (points per extra rebound / turnover forced, per game), shrunk by
   // games played. FG% and three-point stats are already inside efficiency.
-  NBA:{sigma:14,homeCourtAdvantage:2,decayRate:0.85,leagueAvgPace:100,priorGames:10,pricing:'model' as SpreadPricing,marketTrust:CALIBRATION.NBA.marketTrust,marketGapScale:0.91,
+  NBA:{sigma:14,homeCourtAdvantage:2,decayRate:0.85,leagueAvgPace:100,priorGames:10,pricing:'anchored' as SpreadPricing,marketTrust:CALIBRATION.NBA.marketTrust,marketGapScale:0.91,
     weights:{ppgFor:0.93,pointsAllowed:0.93,fgPct:0,rebounds:0.23,turnovers:0.31,threePct:0,threeRate:0},scaling:basketballScaling},
   CBB:{sigma:10.5,homeCourtAdvantage:3.5,decayRate:0.85,leagueAvgPace:68,priorGames:0,pricing:'model' as SpreadPricing,marketTrust:1,marketGapScale:1,
     weights:{ppgFor:0.5,pointsAllowed:0.5,fgPct:0,rebounds:0,turnovers:0,threePct:0,threeRate:0},scaling:basketballScaling},

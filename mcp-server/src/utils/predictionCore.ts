@@ -4,7 +4,7 @@ import { buildMatchupInput, buildSlateGame, loadMLBStatsFrom, type MLBStats } fr
 import { projectMLBGame } from './mlb.js';
 
 export type PredictionSport = 'NBA' | 'NFL' | 'NHL' | 'MLB';
-export const MODEL_VERSION = 'csv-2026.12-v3';
+export const MODEL_VERSION = 'csv-2026.12-v4';
 export type CsvTeam = {team: string; abbreviation: string; stats: Record<string, number>};
 export type Catalog = {sport: PredictionSport; teams: CsvTeam[]; updatedAt: string | null; files: string[]; mlb?: MLBStats};
 export type PredictionRequest = {sport: PredictionSport; home: string; away: string; line?: number; gameDate?: string};
@@ -99,6 +99,8 @@ export function predictFromCatalog(catalog: Catalog, request: PredictionRequest)
     ? 'MLB probabilities have not yet been recalibrated against historical outcomes or closing lines.'
     : catalog.sport === 'NHL'
       ? 'Probabilities against a total stay close to the market until the model proves an edge; how far they move is learned from closing-line history.'
+      : catalog.sport === 'NBA' && request.line !== undefined
+        ? 'Probability against an NBA spread stays close to the market: past games showed no edge in the model over the closing line. How far it moves is learned weekly from results.'
       : 'Probability against a line is the model\'s own estimate from season stats weighted by past results. It is a model view, not a guarantee; size bets with fractional Kelly.'];
   if (!catalog.updatedAt) warnings.push('Snapshot date is unavailable.');
   else if (Date.now() - Date.parse(catalog.updatedAt) > 7 * 86400000) warnings.push('This snapshot is older than seven days; it may describe a previous season.');

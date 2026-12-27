@@ -1,11 +1,10 @@
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Express } from 'express';
 import { loadCatalog, predictFromCatalog, MODEL_VERSION, type PredictionSport, type Catalog } from '../utils/predictionCore.js';
+import { statsDirectory } from '../utils/statsDirectory.js';
 import { CALIBRATION } from '../config/calibration.generated.js';
 
 export const sportSchema = z.enum(['NBA','NFL','NHL','MLB']);
@@ -29,21 +28,13 @@ export const MODEL_GUIDANCE = {
   modelVersion:MODEL_VERSION,
   source:'CSV',
   scope:'NBA, NFL, NHL and MLB team outcomes. No fabricated stats, news, injuries, odds, trends or betting actions.',
-  calibration:'Spread weights fitted to past games (NBA 9,445 games 2018-27, NFL 4,111 games 2010-26; see docs/PREDICTION_MODEL.md). NBA, NFL and CFB bet probabilities are the model\'s own projection against the line, so the model creates the edge Kelly sizes. NHL totals stay market-anchored: marketTrust '+CALIBRATION.NHL.marketTrust+', re-learned weekly from closing-line results.',
+  calibration:'Spread weights fitted to past games (NBA 9,445 games 2018-27, NFL 4,111 games 2010-26; see docs/PREDICTION_MODEL.md). NFL and CFB bet probabilities are the model\'s own projection against the line, so the model creates the edge Kelly sizes. NBA spreads and NHL totals are market-anchored: the probability starts from the line and moves toward the model by marketTrust (NBA '+CALIBRATION.NBA.marketTrust+', NHL '+CALIBRATION.NHL.marketTrust+'), re-learned weekly from closing-line results. Over 5,301 past NBA games the model alone showed no edge against the closing line, so few or no NBA bets are expected.',
   NBA:'Gap = 0.93 × offense-minus-defense efficiency at the shared pace + 0.23 × rebound margin + 0.31 × turnover margin, regressed by games played: weight n/(n+10). Home edge 2.0, sigma 14. FG% and three-point stats are already inside efficiency.',
   NFL:'Gap = 0.92 × net scoring + 0.29 × net yardage / 15 (1.05 × net scoring without yardage), regressed by games played: weight n/(n+6). Home edge 1.8, sigma 13.5. Turnover differential showed no stable signal and gets no weight.',
   NHL:'All-situation xG blended across offense and defense for regulation goals (Poisson). A game tied after regulation adds one goal (OT/SO), as totals are graded. Season goalie GSAx is not used (it made backtests worse). Exact over/under/push.',
   MLB:'wRC+ offense anchor, then wOBA/OPS/runs fallbacks. Pitching is blended by expected innings, with existing park/weather/lineup adjustments.',
 };
 
-export function statsDirectory() {
-  if(process.env.STATS_DIR) return resolve(process.env.STATS_DIR);
-  const location=fileURLToPath(new URL('../../../frontend/public/stats/',import.meta.url));
-  const candidates=[location,resolve(process.cwd(),'../frontend/public/stats'),resolve(process.cwd(),'frontend/public/stats')];
-  const found=candidates.find(existsSync);
-  if(!found) throw new Error('CSV statistics directory is unavailable; configure STATS_DIR');
-  return found;
-}
 const catalogs = new Map<PredictionSport,{at:number;value:Promise<Catalog>}>();
 export function clearPredictionCache(){catalogs.clear();}
 export async function getCatalog(sport:PredictionSport) {

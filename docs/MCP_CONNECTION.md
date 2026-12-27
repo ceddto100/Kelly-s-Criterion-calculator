@@ -47,13 +47,14 @@ Input schemas are defined in `mcp-server/src/tools/predictions.ts`. `predict_gam
 | --- | --- |
 | `PORT` | 3001 for MCP; keep separate from backend port 3000 |
 | `STATS_DIR` | Absolute canonical CSV directory; defaults to the checkout's `frontend/public/stats` |
+| `STATS_SOURCE_URL` | Where the server downloads current CSVs at startup, hourly and before the daily run; defaults to this repository's `main` on raw.githubusercontent.com. `off` serves only the local files |
 | `ALLOWED_ORIGINS` | `https://chatgpt.com`; comma-separated browser origins |
 | `MCP_SERVER_URL` | Backend/Vite prediction proxy target, default `http://127.0.0.1:3001` |
 | `ENABLE_LEGACY_TOOLS` | Off unless exactly `true`; enables the old account, AI and betting tools |
 | `ENABLE_SCHEDULED_JOBS` | Off unless exactly `true`; enables existing refresh/daily jobs |
 | `ADMIN_KEY` | Required to authorize the existing mutation HTTP endpoints |
 
-The default prediction tools need no `MONGODB_URI` or `GEMINI_API_KEY`. Cached reads expire after one minute. CSV files are still updated by the repository's ingestion scripts; serving the model does not silently update stats. For hosted deployments, publish the same CSV snapshot to the frontend and `STATS_DIR` to keep answers aligned. CSV mutation jobs should write complete files atomically and publish the metadata last.
+The default prediction tools need no `MONGODB_URI` or `GEMINI_API_KEY`. Cached reads expire after one minute. CSV files are still produced by the repository's ingestion scripts. The server downloads the committed CSVs into a temporary copy (`tools/statsSync.ts`), so a new snapshot is served within about an hour without a redeploy; a sport that fails to download or validate keeps its current files. `/health` reports the snapshot time per sport under `stats`. CSV mutation jobs should write complete files atomically and publish the metadata last.
 
 ## ChatGPT
 

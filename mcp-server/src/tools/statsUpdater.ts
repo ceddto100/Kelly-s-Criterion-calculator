@@ -21,6 +21,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { clearStatsCache } from '../utils/statsLoader.js';
+import { readStatsManifest, statsDirectory } from '../utils/statsDirectory.js';
 
 // ============================================================================
 // PATH RESOLUTION
@@ -48,8 +49,8 @@ function getProjectRoot(): string {
 }
 
 function getStatsDir(sport: 'nba' | 'nfl' | 'nhl'): string {
-  const root = getProjectRoot();
-  return resolve(root, 'frontend/public/stats', sport);
+  // Same directory every reader uses, so an update is served immediately.
+  return resolve(statsDirectory(), sport);
 }
 
 function getLegacyDir(): string {
@@ -937,6 +938,23 @@ export async function updateAllStats(sport: 'NBA' | 'NFL' | 'NHL' | 'ALL' = 'ALL
   }
 
   await Promise.all(tasks);
+
+  // Date the refreshed sports, so readers report the new snapshot and
+  // tools/statsSync.ts does not replace it with an older one.
+  const refreshed = Object.entries(result.sports).filter(([, s]) => s?.success).map(([key]) => key);
+  if (refreshed.length) {
+    try {
+      const manifest = readStatsManifest();
+      const sports = { ...manifest.sports };
+      for (const key of refreshed) sports[key] = result.updatedAt;
+      writeFileSync(
+        resolve(statsDirectory(), 'last_updated.json'),
+        JSON.stringify({ ...manifest, sports, updatedAt: result.updatedAt }, null, 2) + '\n'
+      );
+    } catch (err) {
+      console.error('[StatsUpdater] Could not write last_updated.json:', err);
+    }
+  }
 
   // Clear the stats loader cache so fresh CSVs are used
   clearStatsCache();

@@ -5,6 +5,10 @@
 // a daily schedule so a silently-stalled updater produces a failed run (and the
 // repo owner gets GitHub's automatic failure email) instead of going unnoticed.
 //
+// It also asks the live pick server (MCP_SERVER_URL) which snapshot it is
+// serving: fresh CSVs in the repository are no use if the server still reads
+// the ones it was deployed with.
+//
 // Threshold (hours): --hours=<n> arg, or STATS_MAX_AGE_HOURS env, default 48.
 // =============================================================================
 const fs = require('fs');
@@ -102,7 +106,68 @@ function checkCollegeFootball(now) {
   return ok;
 }
 
-function main() {
+// The server syncs hourly and the updater runs about every 12 hours, so a
+// healthy server is never more than one update behind for long.
+const SERVER_MAX_LAG_HOURS = 18;
+const SERVER_SYNC_GRACE_HOURS = 2;
+const SERVER_SPORTS = ['NBA', 'NFL', 'NHL']; // the sports the daily picks bet
+
+/**
+ * How one sport's snapshot on the server compares with the committed one.
+ * Being behind is fine while the committed snapshot is too new to have synced.
+ */
+function serverLag(serverAt, repoAt, now = Date.now()) {
+  const server = Date.parse(serverAt);
+  const repo = Date.parse(repoAt);
+  if (Number.isNaN(repo)) return { ok: true, lagHours: 0 };
+  if (Number.isNaN(server)) return { ok: false, lagHours: Infinity };
+  const lagHours = Math.max(0, (repo - server) / 36e5);
+  const settled = (now - repo) / 36e5 > SERVER_SYNC_GRACE_HOURS;
+  return { ok: !(settled && lagHours > SERVER_MAX_LAG_HOURS), lagHours };
+}
+
+/** Retries, because a sleeping host can take a minute to answer. */
+async function fetchJson(url, attempts = 4, waitMs = 20e3) {
+  for (let i = 1; ; i += 1) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(60e3) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      if (i >= attempts) throw e;
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
+}
+
+/** Returns false when the live server is unreachable or serving old stats. */
+async function checkServer(sports) {
+  const base = (process.env.MCP_SERVER_URL || '').trim().replace(/\/+$/, '');
+  if (!base) {
+    console.warn('\n⚠️  MCP_SERVER_URL is not set — the live server was not checked.');
+    return true;
+  }
+  console.log('\nLive server:');
+  let ok = true;
+  for (const sport of SERVER_SPORTS) {
+    let servedAt;
+    try {
+      servedAt = (await fetchJson(`${base}/api/predictions/catalog?sport=${sport}`)).updatedAt;
+    } catch (e) {
+      console.error(`❌ ${sport}: could not read the server's stats (${e.message}).`);
+      return false; // the other sports would only repeat the same wait
+    }
+    const { ok: current, lagHours } = serverLag(servedAt, sports[sport]);
+    console.log(`${sport.padEnd(4)} serving ${servedAt || 'unknown'} (${lagHours.toFixed(1)}h behind the repository)`);
+    if (!current) {
+      console.error(`❌ ${sport}: the server is not picking up new stats. Check "stats" in its /health response and its logs.`);
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+async function main() {
   let manifest;
   try {
     manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
@@ -146,7 +211,15 @@ function main() {
   }
 
   if (!checkCollegeFootball(new Date())) failed = true;
-  if (failed) process.exit(1);
+  if (!(await checkServer(sports))) failed = true;
+  if (failed) process.exitCode = 1;
 }
 
-main();
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { serverLag };

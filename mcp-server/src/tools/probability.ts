@@ -11,9 +11,10 @@
  *              margin + 0.31 × turnover margin
  *     k(n) = n / (n + priorGames)  (NFL 6, NBA 10) regresses small samples
  *
- * The cover probability is the model's own Φ((margin + spread) / σ) against
+ * NFL cover probability is the model's own Φ((margin + spread) / σ) against
  * the posted line ('model' pricing), so the projection creates the edge Kelly
- * sizes. Weights are fitted on past games (walk-forward season-to-date stats
+ * sizes. NBA starts from the line and moves toward the model by the learned
+ * marketTrust ('anchored' pricing). Weights are fitted on past games (walk-forward season-to-date stats
  * against final margins). Constants: config/sportsConfig.ts; evidence:
  * docs/PREDICTION_MODEL.md.
  */
