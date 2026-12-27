@@ -1,18 +1,18 @@
 "team","abbreviation","turnover_diff"
-"Washington Commanders","WSH",11
+"Washington Commanders","WSH",13
 "Carolina Panthers","CAR",9
 "San Francisco 49ers","SF",9
+"Cincinnati Bengals","CIN",8
 "Pittsburgh Steelers","PIT",8
 "Detroit Lions","DET",6
 "Green Bay Packers","GB",6
 "Las Vegas Raiders","LV",6
 "Jacksonville Jaguars","JAX",5
 "Kansas City Chiefs","KC",5
-"Minnesota Vikings","MIN",5
 "New York Jets","NYJ",5
 "Seattle Seahawks","SEA",4
 "Tampa Bay Buccaneers","TB",4
-"Cincinnati Bengals","CIN",3
+"Minnesota Vikings","MIN",3
 "Denver Broncos","DEN",2
 "Houston Texans","HOU",2
 "Chicago Bears","CHI",1
@@ -30,4 +30,4 @@
 "Philadelphia Eagles","PHI",-8
 "New Orleans Saints","NO",-9
 "Atlanta Falcons","ATL",-12
-"Indianapolis Colts","IND",-12
+"Indianapolis Colts","IND",-17
