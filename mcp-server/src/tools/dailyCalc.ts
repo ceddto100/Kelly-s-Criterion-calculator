@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { getTodaysGames, DailyGame, easternDate } from './gamesOfDay.js';
 import { handleLogBet } from './betLogging.js';
 import { getNBATeamStats, getNFLTeamStats, getNHLTeamStats, getAllNHLTeams, clearStatsCache } from '../utils/statsLoader.js';
+import { syncStats } from './statsSync.js';
 import { isDatabaseConnected, ensureDatabaseConnection } from '../config/database.js';
 import { User } from '../models/User.js';
 import { BetLog } from '../models/BetLog.js';
@@ -75,7 +76,9 @@ export const MAX_STAKE_PCT = parseFloat(process.env.DAILY_MAX_STAKE_PCT || '100'
 // prices, NHL overtime/shootout goal and push-free probabilities.
 // v3 (Dec 2026): NBA/NFL bet on the model's own probability (refitted stat
 // weights); gap picks Kelly-sized with a stake cap. NHL unchanged.
-const MODEL_VERSION = 'daily-v3';
+// v4 (Dec 27, 2026): NBA priced from the market line again (marketTrust); its
+// tracked lean uses the same shrunk disagreement the calibration fits.
+const MODEL_VERSION = 'daily-v4';
 
 // ============================================================================
 // TYPES
@@ -191,6 +194,8 @@ export interface DailyCalcSummary {
   nhlLevel?: { scale: number; pricedGames: number };
   /** Earlier games graded at the start of this run (tracked leans included). */
   settled?: SettleSummary;
+  /** Snapshot time of each sport's stats used by this run. */
+  stats?: Record<string, string>;
 }
 
 export interface DailyCalcOptions {
@@ -1266,7 +1271,7 @@ async function logGapPicks(
     : [];
   const priorTags = new Set<string>(prior.flatMap((b: { tags?: string[] }) => b.tags || []));
   // A game already staked as a regular Kelly pick (its "gid-" tag) is not
-  // staked again as a gap pick: with model pricing the two coincide.
+  // staked again as a gap pick: under model pricing the two coincide.
   const picked = new Set<string>(
     [...priorTags].concat(gidTags.filter((t) => priorTags.has(t)).map(gapGameTag))
   );
@@ -1475,8 +1480,12 @@ export async function runDailyCalculations(options: DailyCalcOptions = {}): Prom
     console.log(`[DailyCalc] Random picks logged: ${summary.randomPicks.map((p) => `${p.pick} $${p.recommendedStake.toFixed(2)}`).join(', ')}`);
   }
 
-  // Refresh stats cache before calculations
+  // Price today's games on the current stats, not the ones deployed with the
+  // server. If the download fails the run continues on the existing files and says so.
+  const sync = await syncStats();
   clearStatsCache();
+  summary.stats = sync.sports;
+  for (const error of sync.errors) summary.errors.push(`Stats refresh failed, using existing files: ${error}`);
 
   // MLB uses MLB StatsAPI (probable starters + ERA + team OPS/RPG), not ESPN, so
   // it runs through its own pipeline. It is intentionally limited: StatsAPI does

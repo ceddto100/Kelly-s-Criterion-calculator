@@ -1,8 +1,26 @@
 # Prediction model
 
-## December 2026: the model creates the edge (NBA, NFL, CFB)
+## December 27, 2026: NBA is anchored to the market again
 
-NBA, NFL and college football bets are priced on **the model's own probability** again: `P(cover) = Φ((projected margin + spread) / σ)` against the posted line. The gap between that and the price's break-even is the edge, and fractional Kelly sizes it. NHL totals are unchanged: they keep the market-anchored `marketTrust` the weekly calibration learns. MLB already used its own probabilities and is unchanged.
+NBA spreads are priced with the market-anchored formula ([below](#pricing-a-bet-anchored-to-the-market)): the probability starts from the posted line and moves toward the model by `marketTrust` (0.067 in the December 21 fit, re-learned weekly). The projection itself, meaning its weights, home edge, σ and games-played shrinkage, is unchanged. NFL, CFB, NHL and MLB are unchanged.
+
+Why, from replaying the production formula on 5,301 NBA games with closing lines (five seasons):
+
+| | Model pricing (v3) | Anchored at 0.067 (v4) |
+|---|---|---|
+| Bets in five seasons | 4,380 | 12 |
+| Record and ROI at closing prices | 2,193-2,171, −4.4% | 7-4 (too few to judge) |
+| Stated / actual win rate on those bets | 60.8% / 50.3% | 51.9% / – |
+| Cover Brier, all 5,301 games (coin flip 0.2500) | 0.2629 | 0.2501 |
+
+- The model's disagreement with the closing line carried a weight of 0.009 ± 0.044: no measurable information beyond the line.
+- Refitting the weights, or adding recent form, last season and rest, improved the margin error (RMSE 14.63 → 14.47, against 13.93 for the line) but not results against the spread.
+- **Expect few or no NBA bets.** That is the intended result, not a fault. Leans are still recorded and graded on every lined game, so trust can grow if the model earns it. At a trust of 0.2 the same games gave 1,034 bets at 50.3%, −4.0% ROI, so a rise in NBA `marketTrust` deserves a look before it is relied on.
+- NBA leans recorded from `daily-v4` on use the shrunk disagreement that the calibration fits; `daily-v3` leans used the raw margin against the line.
+
+## December 2026: the model creates the edge (NFL, CFB; NBA until December 27)
+
+NBA, NFL and college football bets were priced on **the model's own probability** again: `P(cover) = Φ((projected margin + spread) / σ)` against the posted line. The gap between that and the price's break-even is the edge, and fractional Kelly sizes it. NHL totals are unchanged: they keep the market-anchored `marketTrust` the weekly calibration learns. MLB already used its own probabilities and is unchanged.
 
 ### Stat weights, refitted
 
@@ -50,11 +68,11 @@ Break-even at −110 is 52.4%. The edges the model shows are therefore its own o
 - **Stake cap (optional):** set `DAILY_MAX_STAKE_PCT` to limit any one auto-logged bet to that share of the bankroll. It is off by default, so each stake is the actual half-Kelly amount. The earlier 5% default put most bets at the same size.
 - **Model leans:** recorded and graded as projections, not logged as bets. Logging them as **gap picks** is opt-in (`gapPick: true`): Kelly-sized on the model's probability at the real price, capped at `DAILY_GAP_PICK_STAKE_PCT` (default 5%). A lean that does not beat its price's break-even is not logged, and a game already staked as a regular Kelly pick is not staked again as a gap pick.
 
-The weekly calibration still fits NBA and NFL trust from closing-line history and live tracking. It is informational for those sports and no longer changes their prices.
+The weekly calibration still fits NBA and NFL trust from closing-line history and live tracking. For the NFL it is informational; for the NBA it sets the price again (see the top of this page).
 
 ---
 
-# November 2026 recalibration (superseded for NBA, NFL and CFB pricing)
+# November 2026 recalibration (superseded for NFL and CFB pricing)
 
 The prediction board, HTTP API, MCP tools and the daily auto picks share one implementation per sport. No statistical columns were added: every input below is one the updaters already write. What changed is how those stats are weighted and how a projection is turned into a probability against a posted line. Every constant below was checked against past games instead of assumed.
 
@@ -283,7 +301,7 @@ Pending picks and season-static responses stay in a private Actions cache.
 - `predict_game` takes identifiers and an optional existing line, never generated statistics. Results include model version, snapshot date, source files, actual inputs, drivers and limitations.
 - `get_sports_catalog` supports comparison and team questions. ChatGPT supplies the language understanding and calls typed tools; no extra language model runs inside the projection engine.
 - `ask_sports` offers a bounded direct-text interface: team-stat questions, methods and simple `away at home` requests. Ambiguity returns clarification. It does not pretend to understand arbitrary language; the host can use `predict_game` after resolving it.
-- Predictions use no database, AI API key, live injury feed or external scraping. Refresh jobs remain an explicit ingestion step that writes CSVs; they are not invoked while answering a prediction.
+- Predictions use no database, AI API key, live injury feed or external scraping. Ingestion remains an explicit step that writes and commits CSVs; the server downloads the committed files at startup, hourly and before the daily run (`tools/statsSync.ts`), never while answering a prediction.
 - Public MCP defaults to four read-only prediction tools. Legacy AI/account/bet tools are opt-in via `ENABLE_LEGACY_TOOLS=true`; they are outside the CSV-only guarantee and should not be exposed for this product's prediction-only use case.
 
 ## How to validate and tune next

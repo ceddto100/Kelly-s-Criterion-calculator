@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import {predictedMarginFootball as football,predictedMarginBasketball as basketball,estimateBasketballProbability,estimateFootballProbability,coverProbability,marketAnchoredCover,estimateGamesPlayed,evidenceWeight} from '../src/utils/calculations.js';
+import {predictedMarginFootball as football,predictedMarginBasketball as basketball,estimateBasketballProbability,estimateFootballProbability,coverProbability,marketAnchoredCover,estimateGamesPlayed,evidenceWeight,NBA_CONSTANTS} from '../src/utils/calculations.js';
 const stats={teamPPG:115,teamAllowed:108,opponentPPG:110,opponentAllowed:112};
 describe('sport model invariants',()=>{
   it('equal teams at neutral venue have no edge',()=>{
@@ -107,17 +107,25 @@ describe('market-anchored cover probability',()=>{
     expect(up.probability).toBeGreaterThan(50);expect(up.probability).toBeLessThan(56);
     expect(down.probability).toBeLessThan(50);expect(down.probability).toBeGreaterThan(44);
   });
-  it('prices NBA/NFL lines on the model\'s own probability (model pricing)',()=>{
+  it('prices NBA lines from the market, moving toward the model by the learned trust',()=>{
     const team={teamPPG:120,teamAllowed:105,opponentPPG:108,opponentAllowed:118,teamPace:100,opponentPace:100};
     const r=estimateBasketballProbability(team,-3,'home',true,{gamesPlayed:40});
-    // The bet probability is Φ((margin + spread) / σ): the projection creates the edge.
-    expect(r.probability).toBe(r.modelProbability);expect(r.marketTrust).toBe(1);
-    expect(r.probability).toBeCloseTo(coverProbability(r.predictedMargin,-3,14),1);
-    expect(r.disagreement).toBeCloseTo(r.predictedMargin-3,1);
+    const trust=NBA_CONSTANTS.marketTrust;
+    expect(r.marketTrust).toBe(trust);
+    // The model alone still reports its own view, but it is not what gets bet.
+    expect(r.modelProbability).toBeCloseTo(coverProbability(r.predictedMargin,-3,14),1);
+    expect(r.modelProbability).toBeGreaterThan(80);
+    const anchored=marketAnchoredCover({predictedMargin:r.predictedMargin,homeEdge:2,spread:-3,evidenceWeight:r.evidenceWeight,marketTrust:trust,sigma:14,marketGapScale:0.91});
+    expect(r.probability).toBeCloseTo(anchored.probability,1);
+    expect(r.probability-50).toBeLessThan((r.modelProbability-50)/2);
+    // Straight-up win probability has no line to anchor to.
     const su=estimateBasketballProbability(team,0,'home',true,{gamesPlayed:40,marketLine:false});
     expect(su.probability).toBe(su.modelProbability);expect(su.marketTrust).toBeNull();
+  });
+  it('prices NFL lines on the model\'s own probability (model pricing)',()=>{
     const f=estimateFootballProbability({teamPPG:24,teamAllowed:24,opponentPPG:24,opponentAllowed:24},-1.8,'home',true,{gamesPlayed:8});
     expect(f.predictedMargin).toBeCloseTo(1.8);expect(f.probability).toBeCloseTo(50,1);
+    expect(f.probability).toBe(f.modelProbability);expect(f.marketTrust).toBe(1);
   });
 });
 

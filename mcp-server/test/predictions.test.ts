@@ -153,5 +153,9 @@ describe('sport-specific calibration warning',()=>{
     expect(pm.warnings[0]).toMatch(/not yet been recalibrated/);
     const pn=predictFromCatalog(nba,{sport:'NBA',home:nba.teams[0].abbreviation,away:nba.teams[1].abbreviation});
     expect(pn.warnings[0]).toMatch(/model's own estimate/);
+    // Against a spread, NBA is anchored to the market and must say so.
+    const lined=predictFromCatalog(nba,{sport:'NBA',home:nba.teams[0].abbreviation,away:nba.teams[1].abbreviation,line:-3});
+    expect(lined.warnings[0]).toMatch(/close to the market/);
+    expect(lined.drivers.join()).toMatch(/starts from the line/);
   });
 });

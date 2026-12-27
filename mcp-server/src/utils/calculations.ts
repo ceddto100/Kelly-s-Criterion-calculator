@@ -623,7 +623,7 @@ function finishEstimate(
 /**
  * Full probability estimation for football. `probability` is the cover
  * probability against `spread` as a posted line: the model's own number under
- * 'model' pricing (NFL/CFB), or anchored to the line (see marketAnchoredCover);
+ * 'model' pricing (NFL/CFB/CBB), or anchored to the line (see marketAnchoredCover);
  * `modelProbability` is always the model-only figure. Pass `{marketLine:false}` for a
  * straight-up or hypothetical question.
  */

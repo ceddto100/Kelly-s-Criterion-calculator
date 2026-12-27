@@ -19,6 +19,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import cron from 'node-cron';
+import { startStatsSync, statsStatus } from './tools/statsSync.js';
 
 // Database connection
 import { connectToDatabase, ensureDatabaseConnection, isDatabaseConnected } from './config/database.js';
@@ -197,6 +198,7 @@ app.get('/health', (req: Request, res: Response) => {
     version: '3.0.0',
     database: isDatabaseConnected() ? 'connected' : 'disconnected',
     gemini: isGeminiConfigured() ? 'configured' : 'not configured',
+    stats: statsStatus(),
     timestamp: new Date().toISOString()
   });
 });
@@ -1122,6 +1124,9 @@ async function start() {
   } else {
     console.log('[Startup] Gemini API key not configured - AI features disabled');
   }
+
+  // The deployed CSVs age between deploys: load the committed ones now and hourly.
+  startStatsSync();
 
   // Start server
   app.listen(PORT, () => {
