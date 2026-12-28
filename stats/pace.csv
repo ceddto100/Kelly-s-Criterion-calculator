@@ -1,31 +1,31 @@
 "team","abbreviation","pace"
-"Miami Heat","MIA",103.8
 "Chicago Bulls","CHI",103.4
-"Atlanta Hawks","ATL",102.7
-"Utah Jazz","UTAH",102.3
-"Minnesota Timberwolves","MIN",102.1
 "New Orleans Pelicans","NO",102.1
-"Portland Trail Blazers","POR",102
-"Milwaukee Bucks","MIL",101.9
-"Sacramento Kings","SAC",101.9
-"Indiana Pacers","IND",101.7
-"Los Angeles Lakers","LAL",101.4
-"Cleveland Cavaliers","CLE",101.3
-"Denver Nuggets","DEN",101.2
-"Golden State Warriors","GS",100.8
+"Miami Heat","MIA",102
+"Atlanta Hawks","ATL",100.9
+"Utah Jazz","UTAH",100.7
+"Minnesota Timberwolves","MIN",100.6
 "Dallas Mavericks","DAL",100.5
-"San Antonio Spurs","SA",100.4
-"Washington Wizards","WSH",100.3
-"Oklahoma City Thunder","OKC",100.2
-"Houston Rockets","HOU",100
-"Philadelphia 76ers","PHI",99.8
-"Brooklyn Nets","BKN",99.7
+"Portland Trail Blazers","POR",100.5
+"Milwaukee Bucks","MIL",100.3
+"Indiana Pacers","IND",100.1
+"Sacramento Kings","SAC",100.1
+"Cleveland Cavaliers","CLE",99.7
+"Los Angeles Lakers","LAL",99.7
 "Phoenix Suns","PHX",99.7
+"Denver Nuggets","DEN",99.6
 "Toronto Raptors","TOR",99.5
+"LA Clippers","LAC",99.4
 "Boston Celtics","BOS",99.3
-"LA Clippers","LAC",99.2
-"Memphis Grizzlies","MEM",98.9
-"Detroit Pistons","DET",98.7
-"Orlando Magic","ORL",98.5
-"New York Knicks","NY",98.3
-"Charlotte Hornets","CHA",96.3
+"Golden State Warriors","GS",99.3
+"San Antonio Spurs","SA",98.9
+"Washington Wizards","WSH",98.9
+"Memphis Grizzlies","MEM",98.8
+"Oklahoma City Thunder","OKC",98.6
+"Houston Rockets","HOU",98.3
+"Philadelphia 76ers","PHI",98.2
+"Brooklyn Nets","BKN",98.1
+"Detroit Pistons","DET",97.2
+"Orlando Magic","ORL",96.8
+"New York Knicks","NY",96.7
+"Charlotte Hornets","CHA",94.7
