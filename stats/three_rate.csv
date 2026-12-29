@@ -1,9 +1,9 @@
 "team","abbreviation","three_rate"
+"Boston Celtics","BOS",0.5
 "Brooklyn Nets","BKN",0.5
 "Charlotte Hornets","CHA",0.5
 "Portland Trail Blazers","POR",0.5
-"Boston Celtics","BOS",0.49
-"Golden State Warriors","GS",0.48
+"Golden State Warriors","GS",0.47
 "Milwaukee Bucks","MIL",0.47
 "Orlando Magic","ORL",0.47
 "Miami Heat","MIA",0.46
@@ -20,12 +20,12 @@
 "Dallas Mavericks","DAL",0.41
 "Indiana Pacers","IND",0.4
 "Minnesota Timberwolves","MIN",0.4
+"Phoenix Suns","PHX",0.4
 "Houston Rockets","HOU",0.39
 "Philadelphia 76ers","PHI",0.39
-"Phoenix Suns","PHX",0.39
 "Sacramento Kings","SAC",0.39
 "Washington Wizards","WSH",0.39
 "Denver Nuggets","DEN",0.38
 "Toronto Raptors","TOR",0.38
 "Oklahoma City Thunder","OKC",0.36
-"New Orleans Pelicans","NO",0.35
+"New Orleans Pelicans","NO",0.34

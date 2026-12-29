@@ -1,31 +1,31 @@
 "team","abbreviation","net_rtg"
-"San Antonio Spurs","SA",10.6
-"Boston Celtics","BOS",9.8
-"Houston Rockets","HOU",8.5
-"Memphis Grizzlies","MEM",6.8
-"Minnesota Timberwolves","MIN",6.4
+"San Antonio Spurs","SA",10.5
+"Boston Celtics","BOS",10.4
+"Houston Rockets","HOU",8.3
+"Memphis Grizzlies","MEM",6.7
+"Minnesota Timberwolves","MIN",6.5
 "Los Angeles Lakers","LAL",4.1
-"Detroit Pistons","DET",3.4
-"Oklahoma City Thunder","OKC",3.1
+"Detroit Pistons","DET",3.3
+"Oklahoma City Thunder","OKC",3
 "Dallas Mavericks","DAL",2.6
-"Denver Nuggets","DEN",2.2
-"New York Knicks","NY",2.1
-"Portland Trail Blazers","POR",1.8
+"New York Knicks","NY",2
+"Denver Nuggets","DEN",1.7
+"Portland Trail Blazers","POR",1.7
 "Atlanta Hawks","ATL",1.3
 "Orlando Magic","ORL",1.3
 "Indiana Pacers","IND",0.4
 "Miami Heat","MIA",0
-"Golden State Warriors","GS",-0.6
-"Toronto Raptors","TOR",-0.9
+"Golden State Warriors","GS",-0.8
+"Toronto Raptors","TOR",-1
+"Cleveland Cavaliers","CLE",-1.3
 "Philadelphia 76ers","PHI",-1.3
-"Cleveland Cavaliers","CLE",-1.4
 "Phoenix Suns","PHX",-1.6
 "Chicago Bulls","CHI",-3
 "Charlotte Hornets","CHA",-3.5
-"Brooklyn Nets","BKN",-4.4
-"Utah Jazz","UTAH",-5.5
-"New Orleans Pelicans","NO",-5.7
-"Washington Wizards","WSH",-6.1
-"LA Clippers","LAC",-7.8
-"Milwaukee Bucks","MIL",-11
-"Sacramento Kings","SAC",-11.6
+"Brooklyn Nets","BKN",-4.3
+"Utah Jazz","UTAH",-5.4
+"Washington Wizards","WSH",-6
+"New Orleans Pelicans","NO",-6.2
+"LA Clippers","LAC",-7.7
+"Milwaukee Bucks","MIL",-10.9
+"Sacramento Kings","SAC",-11.5

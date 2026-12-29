@@ -3,7 +3,7 @@
 "Detroit Pistons","DET",3.4
 "Philadelphia 76ers","PHI",2.6
 "Atlanta Hawks","ATL",2.4
-"Denver Nuggets","DEN",2.1
+"Denver Nuggets","DEN",2.3
 "Phoenix Suns","PHX",1.9
 "Oklahoma City Thunder","OKC",1.7
 "Boston Celtics","BOS",1.6
@@ -13,8 +13,8 @@
 "New Orleans Pelicans","NO",0.8
 "Dallas Mavericks","DAL",0.6
 "Indiana Pacers","IND",0.5
-"Minnesota Timberwolves","MIN",0
 "Houston Rockets","HOU",-0.3
+"Minnesota Timberwolves","MIN",-0.3
 "Cleveland Cavaliers","CLE",-0.4
 "New York Knicks","NY",-0.4
 "Golden State Warriors","GS",-1
