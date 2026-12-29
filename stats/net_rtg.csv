@@ -1,6 +1,6 @@
 "team","abbreviation","net_rtg"
 "San Antonio Spurs","SA",10.6
-"Boston Celtics","BOS",10.3
+"Boston Celtics","BOS",9.8
 "Houston Rockets","HOU",8.5
 "Memphis Grizzlies","MEM",6.8
 "Minnesota Timberwolves","MIN",6.4
@@ -15,16 +15,16 @@
 "Orlando Magic","ORL",1.3
 "Indiana Pacers","IND",0.4
 "Miami Heat","MIA",0
-"Golden State Warriors","GS",-0.7
-"Cleveland Cavaliers","CLE",-0.8
+"Golden State Warriors","GS",-0.6
+"Toronto Raptors","TOR",-0.9
 "Philadelphia 76ers","PHI",-1.3
-"Toronto Raptors","TOR",-1.4
-"Phoenix Suns","PHX",-1.8
+"Cleveland Cavaliers","CLE",-1.4
+"Phoenix Suns","PHX",-1.6
 "Chicago Bulls","CHI",-3
 "Charlotte Hornets","CHA",-3.5
 "Brooklyn Nets","BKN",-4.4
 "Utah Jazz","UTAH",-5.5
-"New Orleans Pelicans","NO",-6.1
+"New Orleans Pelicans","NO",-5.7
 "Washington Wizards","WSH",-6.1
 "LA Clippers","LAC",-7.8
 "Milwaukee Bucks","MIL",-11
