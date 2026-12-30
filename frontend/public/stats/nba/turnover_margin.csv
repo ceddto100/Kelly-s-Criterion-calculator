@@ -1,8 +1,8 @@
 "team","abbreviation","turnover_margin"
 "Toronto Raptors","TOR",3.8
 "Detroit Pistons","DET",3.4
+"Philadelphia 76ers","PHI",2.9
 "Atlanta Hawks","ATL",2.6
-"Philadelphia 76ers","PHI",2.6
 "Denver Nuggets","DEN",2.3
 "Phoenix Suns","PHX",1.9
 "Oklahoma City Thunder","OKC",1.8
@@ -13,9 +13,9 @@
 "New Orleans Pelicans","NO",0.8
 "Dallas Mavericks","DAL",0.7
 "Indiana Pacers","IND",0.7
-"Houston Rockets","HOU",-0.3
 "Minnesota Timberwolves","MIN",-0.3
 "Cleveland Cavaliers","CLE",-0.4
+"Houston Rockets","HOU",-0.4
 "New York Knicks","NY",-0.4
 "Golden State Warriors","GS",-1
 "Washington Wizards","WSH",-1.2
@@ -25,7 +25,7 @@
 "Orlando Magic","ORL",-1.5
 "Portland Trail Blazers","POR",-2.1
 "Milwaukee Bucks","MIL",-2.3
-"Sacramento Kings","SAC",-2.3
-"Brooklyn Nets","BKN",-2.6
+"Brooklyn Nets","BKN",-2.5
+"Sacramento Kings","SAC",-2.6
 "Utah Jazz","UTAH",-3.3
 "Charlotte Hornets","CHA",-3.6
