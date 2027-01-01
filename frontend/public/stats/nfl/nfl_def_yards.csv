@@ -12,9 +12,9 @@
 "Cleveland Browns","CLE",315.2
 "Houston Texans","HOU",316.7
 "Detroit Lions","DET",324.1
-"Baltimore Ravens","BAL",326.1
 "New York Giants","NYG",328.6
 "Miami Dolphins","MIA",332.3
+"Baltimore Ravens","BAL",332.5
 "Denver Broncos","DEN",335.5
 "Chicago Bears","CHI",336.3
 "Buffalo Bills","BUF",337.9
@@ -27,7 +27,7 @@
 "Philadelphia Eagles","PHI",352.2
 "Carolina Panthers","CAR",352.7
 "New Orleans Saints","NO",354.7
-"Cincinnati Bengals","CIN",358.1
+"Cincinnati Bengals","CIN",366
 "Las Vegas Raiders","LV",370.8
 "Dallas Cowboys","DAL",377.3
 "Tennessee Titans","TEN",379.7
