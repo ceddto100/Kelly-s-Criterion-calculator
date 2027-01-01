@@ -3,7 +3,7 @@
 "Minnesota Wild","MIN",2.62
 "Colorado Avalanche","COL",2.69
 "New Jersey Devils","NJD",2.8
-"Dallas Stars","DAL",2.84
+"Dallas Stars","DAL",2.83
 "Utah Mammoth","UTA",2.84
 "Ottawa Senators","OTT",2.86
 "Vegas Golden Knights","VGK",2.91
@@ -13,8 +13,8 @@
 "Los Angeles Kings","LAK",2.98
 "Philadelphia Flyers","PHI",3.02
 "Florida Panthers","FLA",3.09
-"New York Rangers","NYR",3.16
 "Detroit Red Wings","DET",3.16
+"New York Rangers","NYR",3.18
 "Washington Capitals","WSH",3.19
 "Anaheim Ducks","ANA",3.21
 "Montreal Canadiens","MTL",3.23
@@ -29,5 +29,5 @@
 "San Jose Sharks","SJS",3.39
 "Chicago Blackhawks","CHI",3.41
 "New York Islanders","NYI",3.43
-"Calgary Flames","CGY",3.57
+"Calgary Flames","CGY",3.56
 "Vancouver Canucks","VAN",3.62

@@ -7,12 +7,12 @@
 "Winnipeg Jets","WPG",0.23
 "Boston Bruins","BOS",0.2
 "Nashville Predators","NSH",0.19
-"Dallas Stars","DAL",0.18
 "Ottawa Senators","OTT",0.18
-"Calgary Flames","CGY",0.13
+"Calgary Flames","CGY",0.12
+"Dallas Stars","DAL",0.11
 "Detroit Red Wings","DET",0.1
-"Vegas Golden Knights","VGK",0.07
 "Buffalo Sabres","BUF",0.07
+"Vegas Golden Knights","VGK",0.07
 "St. Louis Blues","STL",0.07
 "New York Rangers","NYR",0.05
 "Toronto Maple Leafs","TOR",0.03
@@ -23,8 +23,8 @@
 "Colorado Avalanche","COL",-0.09
 "New Jersey Devils","NJD",-0.11
 "San Jose Sharks","SJS",-0.12
-"Los Angeles Kings","LAK",-0.13
 "Columbus Blue Jackets","CBJ",-0.13
+"Los Angeles Kings","LAK",-0.13
 "Seattle Kraken","SEA",-0.2
 "Pittsburgh Penguins","PIT",-0.3
 "Chicago Blackhawks","CHI",-0.32

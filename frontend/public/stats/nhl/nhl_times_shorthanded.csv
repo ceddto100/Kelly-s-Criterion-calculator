@@ -1,7 +1,7 @@
 "team","abbreviation","times_shorthanded"
 "Columbus Blue Jackets","CBJ",2.8
 "St. Louis Blues","STL",2.83
-"Dallas Stars","DAL",2.89
+"Dallas Stars","DAL",2.92
 "Toronto Maple Leafs","TOR",3.05
 "Winnipeg Jets","WPG",3.12
 "Detroit Red Wings","DET",3.15
@@ -9,13 +9,13 @@
 "Washington Capitals","WSH",3.26
 "Pittsburgh Penguins","PIT",3.33
 "Nashville Predators","NSH",3.35
-"Chicago Blackhawks","CHI",3.37
-"Seattle Kraken","SEA",3.37
 "New Jersey Devils","NJD",3.37
+"Seattle Kraken","SEA",3.37
+"Chicago Blackhawks","CHI",3.37
 "Calgary Flames","CGY",3.39
 "Buffalo Sabres","BUF",3.43
 "Vegas Golden Knights","VGK",3.5
-"New York Rangers","NYR",3.58
+"New York Rangers","NYR",3.59
 "Minnesota Wild","MIN",3.63
 "Carolina Hurricanes","CAR",3.65
 "Philadelphia Flyers","PHI",3.66
