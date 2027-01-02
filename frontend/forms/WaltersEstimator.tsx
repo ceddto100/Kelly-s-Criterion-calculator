@@ -40,6 +40,8 @@ import {
   type PrefillTeam,
   type WaltersPrefill,
 } from '../utils/cfbStatsLoader';
+import { AutoTeamLogo } from '../components/TeamLogo';
+import { Bib, Disclosure, Field, Icon, Loading, Segmented, StateMessage } from '../components/ui';
 
 /* === TYPES === */
 type FactorKey = 'bye' | 'shortWeek' | 'travel' | 'altitude' | 'bounceback' | 'lookahead' | 'letdown';
@@ -121,7 +123,6 @@ function stateFromPrefill(p: WaltersPrefill): WaltersState {
 
 const flipVenue = (v: Venue): Venue => (v === 'home' ? 'away' : v === 'away' ? 'home' : 'neutral');
 const signed = (v: number, dp = 1) => `${v > 0 ? '+' : ''}${v.toFixed(dp)}`;
-const pts = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)} pts`;
 /** A team's own spread as books write it: "+3.5", "-7", or "PK". */
 const spreadText = (v: number) => (v === 0 ? 'PK' : `${v > 0 ? '+' : ''}${v}`);
 
@@ -130,7 +131,7 @@ function kickoffLabel(iso?: string, tbd?: boolean): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return tbd
-    ? `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · time TBD`
+    ? `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, time to be set`
     : d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
@@ -149,489 +150,73 @@ const S_FACTORS: { key: FactorKey; label: string; value: number }[] = [
   { key: 'letdown', label: 'Letdown spot', value: F.letdown },
 ];
 
-/* === STYLES === */
-const WaltersEstimatorStyles = `
-  .walters-panel {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    padding: 1.25rem;
-    margin-bottom: 1rem;
-  }
-
-  .walters-section-header {
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--accent-electric, #8b5cf6);
-    margin-bottom: 0.75rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .walters-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-  }
-
-  @media (max-width: 480px) {
-    .walters-grid { grid-template-columns: 1fr; }
-  }
-
-  .walters-input-group { margin-bottom: 1rem; }
-
-  .walters-input-group label {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--text-muted, #94a3b8);
-    margin-bottom: 0.35rem;
-  }
-
-  .walters-input {
-    width: 100%;
-    box-sizing: border-box;
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary, #fff);
-    padding: 0.65rem 0.85rem;
-    border-radius: 10px;
-    font-family: 'JetBrains Mono', 'SF Mono', monospace;
-    font-size: 0.95rem;
-    transition: all 0.2s ease;
-  }
-
-  select.walters-input { font-family: inherit; }
-
-  .walters-input:focus {
-    outline: none;
-    border-color: var(--accent-electric, #8b5cf6);
-    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
-  }
-
-  .walters-input::placeholder { color: rgba(148, 163, 184, 0.5); }
-
-  .walters-info {
-    background: rgba(59, 130, 246, 0.1);
-    border: 1px solid rgba(59, 130, 246, 0.3);
-    border-radius: 10px;
-    padding: 0.75rem 1rem;
-    margin-bottom: 1rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary, #94a3b8);
-    line-height: 1.5;
-  }
-
-  .walters-info strong { color: #3b82f6; }
-  .walters-status { display: block; margin-top: 0.35rem; font-size: 0.75rem; color: var(--text-muted, #64748b); }
-
-  .walters-warning {
-    background: rgba(244, 63, 94, 0.1);
-    border: 1px solid rgba(244, 63, 94, 0.35);
-    color: #fda4af;
-    border-radius: 10px;
-    padding: 0.7rem 0.9rem;
-    margin-bottom: 1rem;
-    font-size: 0.82rem;
-    line-height: 1.5;
-  }
-
-  /* This week's Top 25 */
-  .walters-strip {
-    display: flex;
-    gap: 0.6rem;
-    overflow-x: auto;
-    padding-bottom: 0.4rem;
-    scroll-snap-type: x proximity;
-    /* The tab content is a grid; without this the chips' combined width
-       stretches the whole panel past the screen instead of scrolling. */
-    width: 0;
-    min-width: 100%;
-  }
-
-  .walters-chip {
-    flex: 0 0 auto;
-    width: 200px;
-    scroll-snap-align: start;
-    text-align: left;
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    padding: 0.6rem 0.75rem;
-    color: var(--text-primary, #fff);
-    cursor: pointer;
-    transition: border-color 0.15s ease, transform 0.15s ease;
-    font: inherit;
-  }
-
-  .walters-chip:hover, .walters-chip:focus-visible {
-    border-color: var(--accent-electric, #8b5cf6);
-    transform: translateY(-1px);
-    outline: none;
-  }
-
-  .walters-chip.selected { border-color: var(--accent-electric, #8b5cf6); background: rgba(139, 92, 246, 0.15); }
-  .chip-teams { font-weight: 700; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chip-meta { font-size: 0.7rem; color: var(--text-muted, #64748b); margin-top: 0.15rem; }
-  .chip-lean { font-size: 0.72rem; font-weight: 700; margin-top: 0.35rem; font-family: 'JetBrains Mono', monospace; }
-
-  /* Factor Cards */
-  .factor-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: rgba(15, 23, 42, 0.5);
-    padding: 0.6rem 0.85rem;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    user-select: none;
-    margin-bottom: 0.5rem;
-  }
-
-  .factor-card:hover { background: rgba(15, 23, 42, 0.7); border-color: rgba(255, 255, 255, 0.15); }
-  .factor-card.active { background: rgba(139, 92, 246, 0.15); border-color: var(--accent-electric, #8b5cf6); }
-  .factor-card:focus-visible { outline: 2px solid var(--accent-electric, #8b5cf6); outline-offset: 2px; }
-  .factor-card .factor-label { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary, #cbd5e1); }
-  .factor-card .factor-value { font-size: 0.7rem; font-weight: 700; color: var(--text-muted, #64748b); font-family: 'JetBrains Mono', monospace; }
-  .factor-card.active .factor-value { color: var(--accent-electric, #8b5cf6); }
-
-  .factor-badge {
-    font-size: 0.58rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    padding: 0.08rem 0.35rem;
-    border-radius: 6px;
-    margin-left: 0.4rem;
-    background: rgba(16, 185, 129, 0.18);
-    color: #10b981;
-    vertical-align: middle;
-  }
-
-  .factor-badge.suggested { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
-
-  .factor-indicator {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    transition: all 0.2s ease;
-  }
-
-  .factor-card.active .factor-indicator {
-    background: var(--accent-electric, #8b5cf6);
-    border-color: var(--accent-electric, #8b5cf6);
-    box-shadow: 0 0 8px var(--accent-electric, #8b5cf6);
-  }
-
-  .team-column-header {
-    text-align: center;
-    padding: 0.5rem;
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 8px;
-    margin-bottom: 0.5rem;
-  }
-
-  .team-column-header .team-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #64748b); }
-  .team-column-header .team-name { font-size: 1rem; font-weight: 700; color: var(--text-primary, #fff); }
-
-  .rank-badge {
-    display: inline-block;
-    font-size: 0.7rem;
-    font-weight: 800;
-    color: #fbbf24;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .walters-hint { font-size: 0.72rem; color: #fbbf24; margin: -0.5rem 0 0.75rem; line-height: 1.45; }
-  .walters-note { font-size: 0.72rem; color: var(--text-muted, #64748b); margin-top: 0.35rem; line-height: 1.45; }
-
-  /* Updater Tool */
-  .updater-tool {
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    border-radius: 12px;
-    padding: 1rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .updater-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
-  .updater-title { font-size: 0.9rem; font-weight: 700; color: #10b981; }
-
-  .updater-result {
-    text-align: center;
-    padding: 0.75rem;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 8px;
-    margin-top: 0.75rem;
-  }
-
-  .updater-result-label { font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted, #64748b); }
-  .updater-result-value { font-size: 1.5rem; font-weight: 800; color: #10b981; font-family: 'JetBrains Mono', monospace; }
-
-  /* Results Panel */
-  .walters-results {
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(6, 182, 212, 0.1));
-    border: 1px solid rgba(139, 92, 246, 0.3);
-    border-radius: 16px;
-    padding: 1.5rem;
-    margin-top: 1.5rem;
-    text-align: center;
-  }
-
-  .walters-results-header { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted, #64748b); margin-bottom: 0.5rem; }
-  .walters-true-line { font-size: 2.25rem; font-weight: 900; font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem; }
-  .walters-true-line.positive { color: #10b981; }
-  .walters-true-line.negative { color: #f43f5e; }
-
-  .walters-edge-display {
-    display: flex;
-    justify-content: center;
-    gap: 2rem;
-    margin: 1rem 0;
-    padding: 0.75rem;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 10px;
-    flex-wrap: wrap;
-  }
-
-  .edge-item { text-align: center; }
-  .edge-label { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted, #64748b); }
-  .edge-value { font-size: 1.1rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-
-  .walters-recommendation {
-    padding: 0.75rem 1.25rem;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    margin-top: 1rem;
-    display: inline-block;
-  }
-
-  .walters-recommendation.strong { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); }
-  .walters-recommendation.bet { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
-  .walters-recommendation.lean { background: rgba(249, 115, 22, 0.2); color: #f97316; border: 1px solid rgba(249, 115, 22, 0.4); }
-  .walters-recommendation.no-bet { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); }
-
-  .breakdown-toggle {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-secondary, #94a3b8);
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.8rem;
-    font-weight: 600;
-    margin-top: 1rem;
-    transition: all 0.2s ease;
-  }
-
-  .breakdown-toggle:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-primary, #fff); }
-
-  .breakdown-panel { margin-top: 1rem; padding: 1rem; background: rgba(0, 0, 0, 0.2); border-radius: 10px; text-align: left; }
-
-  .breakdown-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.35rem 0;
-    font-size: 0.85rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .breakdown-row:last-child {
-    border-bottom: none;
-    font-weight: 700;
-    padding-top: 0.5rem;
-    margin-top: 0.25rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .breakdown-label { color: var(--text-muted, #64748b); }
-  .breakdown-value { font-family: 'JetBrains Mono', monospace; color: var(--text-primary, #fff); }
-  .breakdown-value.positive { color: #10b981; }
-  .breakdown-value.negative { color: #f43f5e; }
-
-  .venue-selector { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-
-  .venue-btn {
-    flex: 1;
-    min-width: 0;
-    padding: 0.6rem;
-    background: rgba(15, 23, 42, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    color: var(--text-secondary, #94a3b8);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .venue-btn:hover { background: rgba(15, 23, 42, 0.7); }
-  .venue-btn.active { background: var(--accent-electric, #8b5cf6); border-color: var(--accent-electric, #8b5cf6); color: #fff; }
-
-  .walters-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; }
-
-  .walters-btn {
-    flex: 1;
-    padding: 0.85rem 1.25rem;
-    border-radius: 12px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border: none;
-    min-width: 100px;
-  }
-
-  .walters-btn-primary {
-    background: var(--button-primary, linear-gradient(135deg, #8b5cf6, #6366f1));
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
-  }
-
-  .walters-btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4); }
-  .walters-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .walters-btn-secondary {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-secondary, #94a3b8);
-  }
-
-  .walters-btn-secondary:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary, #fff); }
-
-  .walters-record { font-size: 0.8rem; color: var(--text-secondary, #94a3b8); line-height: 1.5; }
-  .walters-record strong { color: var(--text-primary, #fff); }
-`;
-
-/* === COMPONENT: Factor Card === */
-interface FactorCardProps {
+/* === COMPONENT: Factor toggle === */
+interface FactorProps {
   label: string;
   value: string;
   checked: boolean;
   onChange: () => void;
-  badge?: 'AUTO' | 'SUGGESTED';
+  badge?: 'Auto' | 'Suggested';
+  /** Radio = one of several (quarterback); checkbox = independent toggle. */
+  radio?: boolean;
 }
 
-const FactorCard: React.FC<FactorCardProps> = ({ label, value, checked, onChange, badge }) => (
-  <div
-    className={`factor-card ${checked ? 'active' : ''}`}
-    onClick={onChange}
-    role="checkbox"
-    aria-checked={checked}
-    tabIndex={0}
-    onKeyDown={(e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onChange();
-      }
-    }}
-  >
-    <div>
-      <div className="factor-label">
-        {label}
-        {badge && <span className={`factor-badge ${badge === 'SUGGESTED' ? 'suggested' : ''}`}>{badge}</span>}
-      </div>
-      <div className="factor-value">{value}</div>
-    </div>
-    <div className="factor-indicator" />
-  </div>
+const Factor: React.FC<FactorProps> = ({ label, value, checked, onChange, badge, radio }) => (
+  <button type="button" className="factor" role={radio ? 'radio' : 'checkbox'} aria-checked={checked} onClick={onChange}>
+    <i aria-hidden="true">{checked && <Icon name="check" size={14} />}</i>
+    <span>{label}{badge && <em className={badge === 'Suggested' ? 'is-suggested' : ''}>{badge}</em>}</span>
+    <b className="num">{value}</b>
+  </button>
 );
 
 /* === COMPONENT: Rating Updater === */
-const RatingUpdater: React.FC<{ isOpen: boolean; onToggle: () => void }> = ({ isOpen, onToggle }) => {
+const RatingUpdater: React.FC = () => {
   const [form, setForm] = useState({ oldRating: '', oppRating: '', margin: '', adjustment: '0', venue: 'home' as Venue });
   const [result, setResult] = useState<ReturnType<typeof updateRating> | null>(null);
-  const decayLabel = `${Math.round(WALTERS_CFB.decayRate * 100)}/${Math.round((1 - WALTERS_CFB.decayRate) * 100)}`;
+  const [error, setError] = useState(false);
+  const keep = Math.round(WALTERS_CFB.decayRate * 100), move = Math.round((1 - WALTERS_CFB.decayRate) * 100);
 
   const handleCalculate = () => {
     const oldRating = parseFloat(form.oldRating);
     const opponentRating = parseFloat(form.oppRating);
     const actualMargin = parseFloat(form.margin);
-    if ([oldRating, opponentRating, actualMargin].some((v) => Number.isNaN(v))) return;
+    if ([oldRating, opponentRating, actualMargin].some((v) => Number.isNaN(v))) { setError(true); return; }
+    setError(false);
     setResult(updateRating({ oldRating, opponentRating, actualMargin, venue: form.venue, adjustment: parseFloat(form.adjustment) || 0 }));
   };
-
-  if (!isOpen) {
-    return (
-      <button className="walters-btn walters-btn-secondary" onClick={onToggle} style={{ marginBottom: '1rem', width: '100%' }}>
-        🛠️ Open {decayLabel} Rating Updater Tool
-      </button>
-    );
-  }
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [key]: e.target.value });
 
   return (
-    <div className="updater-tool">
-      <div className="updater-header">
-        <span className="updater-title">📊 {decayLabel} Weekly Rating Updater</span>
-        <button className="walters-btn walters-btn-secondary" onClick={onToggle} style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', flex: 'none' }}>
-          Close
-        </button>
-      </div>
-
-      <div className="walters-info">
-        Moves the rating {Math.round((1 - WALTERS_CFB.decayRate) * 100)}% toward how the team actually played vs. its
+    <Disclosure className="panel" summary={`Weekly rating updater (${keep}/${move})`}>
+      <p className="muted">
+        Moves a rating {move}% toward how the team actually played against its
         rating, capped at ±{WALTERS_CFB.updateResidualCap} points so blowouts don't skew it.
-      </div>
-
-      <div className="walters-grid">
-        <div className="walters-input-group">
-          <label>Old Rating (Pre-Game)</label>
-          <input type="number" className="walters-input" value={form.oldRating} onChange={set('oldRating')} placeholder="e.g., 12.5" step="0.1" />
-        </div>
-        <div className="walters-input-group">
-          <label>Opponent's Rating</label>
-          <input type="number" className="walters-input" value={form.oppRating} onChange={set('oppRating')} placeholder="e.g., -4.0" step="0.1" />
-        </div>
-        <div className="walters-input-group">
-          <label>Final Margin (Team's Side)</label>
-          <input type="number" className="walters-input" value={form.margin} onChange={set('margin')} placeholder="e.g., +14 or -7" step="1" />
-        </div>
-        <div className="walters-input-group">
-          <label>Where They Played</label>
-          <select className="walters-input" value={form.venue} onChange={set('venue')}>
+      </p>
+      <div className="field-row field-row-3">
+        <Field label="Old rating" htmlFor="upd-old" hint="Before the game."><input id="upd-old" type="number" className="input num" value={form.oldRating} onChange={set('oldRating')} placeholder="12.5" step="0.1" /></Field>
+        <Field label="Opponent's rating" htmlFor="upd-opp"><input id="upd-opp" type="number" className="input num" value={form.oppRating} onChange={set('oppRating')} placeholder="-4.0" step="0.1" /></Field>
+        <Field label="Final margin" htmlFor="upd-margin" hint="From this team's side."><input id="upd-margin" type="number" className="input num" value={form.margin} onChange={set('margin')} placeholder="14 or -7" step="1" /></Field>
+        <Field label="Where they played" htmlFor="upd-venue">
+          <select id="upd-venue" className="input" value={form.venue} onChange={set('venue')}>
             <option value="home">Home</option>
             <option value="away">Away</option>
             <option value="neutral">Neutral site</option>
           </select>
-        </div>
-        <div className="walters-input-group">
-          <label>Injury Adjustment</label>
-          <input type="number" className="walters-input" value={form.adjustment} onChange={set('adjustment')} placeholder="e.g., +3 if the QB sat" step="0.5" />
-        </div>
+        </Field>
+        <Field label="Injury adjustment" htmlFor="upd-adj" hint="+3 if the QB sat."><input id="upd-adj" type="number" className="input num" value={form.adjustment} onChange={set('adjustment')} step="0.5" /></Field>
       </div>
-
-      <button className="walters-btn walters-btn-primary" onClick={handleCalculate} style={{ width: '100%' }}>
-        Calculate New Rating
-      </button>
-
+      <button type="button" className="btn" onClick={handleCalculate}>Calculate new rating</button>
+      {error && <p className="alert" role="alert">Enter both ratings and the final margin.</p>}
       {result && (
-        <div className="updater-result">
-          <div className="updater-result-label">New Power Rating</div>
-          <div className="updater-result-value">{result.newRating.toFixed(2)}</div>
-          <div className="walters-note">
-            Expected {signed(result.expectedMargin)} · surprise {signed(result.surprise)}
-            {result.cappedSurprise !== result.surprise && ` (capped at ${signed(result.cappedSurprise)})`}
-          </div>
-        </div>
+        <Bib
+          label="New power rating"
+          value={result.newRating.toFixed(2)}
+          note={`Expected ${signed(result.expectedMargin)}, surprise ${signed(result.surprise)}${result.cappedSurprise !== result.surprise ? ` (capped at ${signed(result.cappedSurprise)})` : ''}`}
+        />
       )}
-    </div>
+    </Disclosure>
   );
 };
 
@@ -647,8 +232,6 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
   const [data, setData] = useState<CFBData | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
   const [conference, setConference] = useState('');
-  const [showUpdater, setShowUpdater] = useState(false);
-  const [showBreakdown, setShowBreakdown] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -743,7 +326,6 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
 
   const handleReset = () => {
     setState(getInitialState());
-    setShowBreakdown(false);
   };
 
   // Kelly bets the PICKED side, so it becomes Team A with its own spread and probability.
@@ -785,63 +367,62 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
     !result || result.marketSpread === null
       ? ''
       : result.confidence === 'NO_BET' || result.pick === null
-        ? 'NO VALUE - PASS'
-        : `${result.confidence === 'STRONG' ? 'STRONG BET' : result.confidence}: ${pickLabel} ${spreadText(result.pickSpread!)}`;
+        ? 'No value. Pass.'
+        : `${result.confidence === 'STRONG' ? 'Strong bet' : result.confidence === 'BET' ? 'Bet' : 'Lean'}: ${pickLabel} ${spreadText(result.pickSpread!)}`;
 
   const renderSide = (slot: 'a' | 'b') => {
     const s = state[slot];
     const label = slot === 'a' ? 'Team A' : 'Team B';
     return (
-      <div>
+      <div className="stack-tight">
         {data && data.teams.length > 0 && (
-          <div className="walters-input-group">
-            <label htmlFor={`walters-team-${slot}`}>{label}</label>
-            <select id={`walters-team-${slot}`} className="walters-input" value={s.teamId} onChange={(e) => pickTeam(slot, e.target.value)}>
-              <option value="">Select a team…</option>
+          <Field label={label} htmlFor={`walters-team-${slot}`}>
+            <select id={`walters-team-${slot}`} className="input" value={s.teamId} onChange={(e) => pickTeam(slot, e.target.value)}>
+              <option value="">Choose a team</option>
               {teamOptions(slot).map((t) => (
                 <option key={t.teamId} value={t.teamId}>
                   {t.team}{t.rating === undefined ? ' (not rated)' : ''}
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
         )}
-        <div className="walters-input-group">
-          <label>{label} Name</label>
-          <input type="text" className="walters-input" value={s.name} onChange={(e) => updateSide(slot, { name: e.target.value, teamId: '', abbreviation: '' })} placeholder={slot === 'a' ? 'e.g., Georgia' : 'e.g., Alabama'} />
-        </div>
-        <div className="walters-input-group">
-          <label>{label} Power Rating</label>
-          <input type="number" className="walters-input" value={s.rating} onChange={(e) => updateSide(slot, { rating: e.target.value })} placeholder="e.g., 18.5" step="0.5" />
-        </div>
-        {s.hints.map((h) => (
-          <div key={h} className="walters-hint">⚠ {h}</div>
-        ))}
+        <Field label={`${label} name`} htmlFor={`walters-name-${slot}`}>
+          <input id={`walters-name-${slot}`} type="text" className="input" value={s.name} onChange={(e) => updateSide(slot, { name: e.target.value, teamId: '', abbreviation: '' })} placeholder={slot === 'a' ? 'Georgia' : 'Alabama'} />
+        </Field>
+        <Field label={`${label} power rating`} htmlFor={`walters-rating-${slot}`}>
+          <input id={`walters-rating-${slot}`} type="number" className="input num input-lg" value={s.rating} onChange={(e) => updateSide(slot, { rating: e.target.value })} placeholder="18.5" step="0.5" />
+        </Field>
+        {s.hints.map((h) => <p key={h} className="note"><b>Check:</b> {h}</p>)}
       </div>
+    );
+  };
+
+  const teamHead = (slot: 'a' | 'b') => {
+    const s = state[slot];
+    return (
+      <p className="factor-team">
+        {s.name && <AutoTeamLogo sport="CFB" name={s.name} abbr={s.abbreviation} id={s.teamId || null} size={26} />}
+        <strong>{s.rank !== undefined ? `#${s.rank} ` : ''}{s.name || (slot === 'a' ? 'Team A' : 'Team B')}</strong>
+      </p>
     );
   };
 
   const renderFactors = (slot: 'a' | 'b') => {
     const s = state[slot];
     return (
-      <div>
-        <div className="team-column-header">
-          <div className="team-label">{slot === 'a' ? 'Team A' : 'Team B'}</div>
-          <div className="team-name">
-            {s.rank !== undefined && <><span className="rank-badge">#{s.rank}</span> </>}
-            {s.name || '—'}
-          </div>
-        </div>
+      <div role="group" aria-label={`${slot === 'a' ? labelA : labelB} situation`}>
+        {teamHead(slot)}
         {S_FACTORS.map((f) => {
           const detected = s.auto?.[f.key as keyof AutoFactors];
           return (
-            <FactorCard
+            <Factor
               key={f.key}
               label={f.label}
-              value={pts(f.value)}
+              value={signed(f.value)}
               checked={s.factors[f.key]}
               onChange={() => toggleFactor(slot, f.key)}
-              badge={detected ? (f.key === 'lookahead' ? 'SUGGESTED' : 'AUTO') : undefined}
+              badge={detected ? (f.key === 'lookahead' ? 'Suggested' : 'Auto') : undefined}
             />
           );
         })}
@@ -851,334 +432,190 @@ export const WaltersEstimator: React.FC<WaltersEstimatorProps> = ({ onApplyToKel
 
   const renderQb = (slot: 'a' | 'b') => {
     const s = state[slot];
-    const options: { value: QbStatus; label: string; points: string }[] = [
-      { value: 'none', label: 'Starting QB playing', points: '0.0 pts' },
-      { value: 'experienced', label: 'QB out — experienced backup', points: pts(F.qbOutExperienced) },
-      { value: 'inexperienced', label: 'QB out — inexperienced backup', points: pts(F.qbOutInexperienced) },
+    const options: { value: QbStatus; label: string; points: number }[] = [
+      { value: 'none', label: 'Starting QB playing', points: 0 },
+      { value: 'experienced', label: 'QB out, experienced backup', points: F.qbOutExperienced },
+      { value: 'inexperienced', label: 'QB out, inexperienced backup', points: F.qbOutInexperienced },
     ];
     return (
       <div role="radiogroup" aria-label={`${slot === 'a' ? labelA : labelB} quarterback`}>
-        <div className="team-column-header">
-          <div className="team-label">{slot === 'a' ? 'Team A' : 'Team B'}</div>
-          <div className="team-name">{s.name || '—'}</div>
-        </div>
+        {teamHead(slot)}
         {options.map((o) => (
-          <FactorCard key={o.value} label={o.label} value={o.points} checked={s.qb === o.value} onChange={() => updateSide(slot, { qb: o.value })} />
+          <Factor key={o.value} radio label={o.label} value={signed(o.points)} checked={s.qb === o.value} onChange={() => updateSide(slot, { qb: o.value })} />
         ))}
       </div>
     );
   };
 
+  const game = state.game;
+  const hasPick = !!result && result.marketSpread !== null && result.pick !== null && result.confidence !== 'NO_BET';
+
   return (
-    <div>
-      <style>{WaltersEstimatorStyles}</style>
+    <div className="stack">
+      {dataError && <p className="alert" role="alert">Ratings didn't load ({dataError}). Enter them by hand.</p>}
+      {noData && <p className="alert" role="status">No ratings published yet. Enter them by hand.</p>}
 
-      {/* Info Panel */}
-      <div className="walters-info">
-        Power ratings blend SP+ and FPI (points vs. an average FBS team), plus +{WALTERS_CFB.homeFieldAdvantage.toFixed(1)} home
-        field, schedule, travel and QB factors. Lines of {WALTERS_CFB.bigSpread}+ cap at LEAN.
-        {data?.meta?.updatedAt && (
-          <span className="walters-status">
-            Week {data.meta.week} slate updated {shortDate(data.meta.updatedAt)}
-            {data.meta.ratingsUpdatedAt ? ` · ratings updated ${shortDate(data.meta.ratingsUpdatedAt)}` : ''}
-            {data.meta.poll ? ` · ranks: ${data.meta.poll}` : ''}
-          </span>
-        )}
-      </div>
-
-      {dataError && (
-        <div className="walters-warning">
-          Couldn't load ratings ({dataError}). Enter them by hand.
-        </div>
-      )}
-      {noData && (
-        <div className="walters-warning">
-          No ratings loaded yet. Enter them by hand.
-        </div>
-      )}
+      {!data && !dataError && <div className="panel"><Loading label="Loading ratings and this week's slate…" rows={2} /></div>}
 
       {/* This week's Top 25 */}
       {top25.length > 0 && (
-        <div className="walters-panel">
-          <div className="walters-section-header">
-            <span className="icon">🏆</span> This Week's Top 25
-          </div>
-          <div className="walters-strip">
+        <section className="panel" aria-label="This week's Top 25">
+          <h2>This week's Top 25</h2>
+          <div className="strip">
             {top25.map((g) => {
               const { teamA: home, teamB: away } = g.prefill;
               const p = g.projection;
-              const selected = state.game?.gameId === g.row.gameId;
-              const lean =
-                g.prefill.marketSpread === null
-                  ? 'No line yet'
-                  : !p
-                    ? `Line ${lineLabel(g.prefill.marketSpread, teamLabel(home), teamLabel(away))} · not rated`
-                    : p.pick === null || p.confidence === 'NO_BET'
-                      ? `${lineLabel(g.prefill.marketSpread, teamLabel(home), teamLabel(away))} · no edge`
-                      : `${teamLabel(p.pick === 'A' ? home : away)} ${spreadText(p.pickSpread!)} · ${p.confidence}`;
+              const selected = game?.gameId === g.row.gameId;
+              const noEdge = !p || p.pick === null || p.confidence === 'NO_BET';
+              const line = g.prefill.marketSpread === null ? null : lineLabel(g.prefill.marketSpread, teamLabel(home), teamLabel(away));
               return (
-                <button
-                  key={g.row.gameId}
-                  type="button"
-                  className={`walters-chip ${selected ? 'selected' : ''}`}
-                  onClick={() => setState(stateFromPrefill(g.prefill))}
-                  aria-pressed={selected}
-                >
-                  <div className="chip-teams">
-                    {away.rank !== undefined && <><span className="rank-badge">#{away.rank}</span> </>}
-                    {teamLabel(away)} {g.row.neutralSite ? 'vs' : '@'}{' '}
-                    {home.rank !== undefined && <><span className="rank-badge">#{home.rank}</span> </>}
-                    {teamLabel(home)}
-                  </div>
-                  <div className="chip-meta">{kickoffLabel(g.row.startDate, g.row.startTimeTbd)}</div>
-                  <div className="chip-lean">{lean}</div>
+                <button key={g.row.gameId} type="button" className="strip-game" onClick={() => setState(stateFromPrefill(g.prefill))} aria-pressed={selected}>
+                  <small>{kickoffLabel(g.row.startDate, g.row.startTimeTbd)}</small>
+                  <span>{away.rank !== undefined && <b>#{away.rank}</b>} {teamLabel(away)}</span>
+                  <span>{g.row.neutralSite ? 'vs' : 'at'} {home.rank !== undefined && <b>#{home.rank}</b>} {teamLabel(home)}</span>
+                  <strong className={noEdge ? 'muted' : 'pos'}>
+                    {line === null ? 'No line yet' : !p ? `${line}, not rated` : noEdge ? `${line}, no edge` : `${p.confidence === 'STRONG' ? 'Strong' : p.confidence === 'BET' ? 'Bet' : 'Lean'} ${teamLabel(p.pick === 'A' ? home : away)} ${spreadText(p.pickSpread!)}`}
+                  </strong>
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Rating Updater */}
-      <RatingUpdater isOpen={showUpdater} onToggle={() => setShowUpdater(!showUpdater)} />
-
-      {/* Core Ratings */}
-      <div className="walters-panel">
-        <div className="walters-section-header">
-          <span className="icon">📊</span> Power Ratings
-        </div>
-
-        {conferences.length > 0 && (
-          <div className="walters-input-group">
-            <label htmlFor="walters-conference">Filter teams by conference</label>
-            <select id="walters-conference" className="walters-input" value={conference} onChange={(e) => setConference(e.target.value)}>
-              <option value="">All conferences</option>
-              {conferences.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className="walters-grid">
-          {renderSide('a')}
-          {renderSide('b')}
-        </div>
-
-        <div className="walters-input-group">
-          <label>Market Spread (Team A's side)</label>
-          <input
-            type="number"
-            className="walters-input"
-            value={state.marketSpread}
-            onChange={(e) => setState({ ...state, marketSpread: e.target.value })}
-            placeholder="e.g., -3.5 (negative = A favored)"
-            step="0.5"
-          />
-          {state.game && (
-            <div className="walters-note">
-              {kickoffLabel(state.game.startDate, state.game.startTimeTbd)}
-              {state.game.venueName ? ` · ${state.game.venueName}` : ''}
-              {state.game.lineBooks > 0
-                ? ` · consensus of ${state.game.lineBooks} book${state.game.lineBooks === 1 ? '' : 's'}`
-                : ' · no line posted yet'}
-              {state.game.total !== null ? ` · total ${state.game.total}` : ''}
+      <div className="tool">
+        <div className="tool-main stack">
+          <section className="panel" aria-label="Power ratings">
+            <div className="section-head">
+              <h2>Power ratings</h2>
+              <div className="section-actions">
+                <button type="button" className="link-btn" onClick={handleSwapTeams}><Icon name="swap" size={16} /> Swap</button>
+                <button type="button" className="link-btn" onClick={handleReset}>Reset</button>
+              </div>
             </div>
-          )}
-        </div>
-      </div>
+            {conferences.length > 0 && (
+              <Field label="Conference" htmlFor="walters-conference">
+                <select id="walters-conference" className="input" value={conference} onChange={(e) => setConference(e.target.value)}>
+                  <option value="">All conferences</option>
+                  {conferences.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </Field>
+            )}
+            <div className="field-row">
+              {renderSide('a')}
+              {renderSide('b')}
+            </div>
+            <Field
+              label="Market spread, Team A's side"
+              htmlFor="walters-spread"
+              hint={game
+                ? [kickoffLabel(game.startDate, game.startTimeTbd), game.venueName, game.lineBooks > 0 ? `consensus of ${game.lineBooks} book${game.lineBooks === 1 ? '' : 's'}` : 'no line posted yet', game.total !== null ? `total ${game.total}` : ''].filter(Boolean).join(', ')
+                : 'Negative means Team A is favored.'}
+            >
+              <input id="walters-spread" type="number" className="input num input-lg" value={state.marketSpread} onChange={(e) => setState({ ...state, marketSpread: e.target.value })} placeholder="-3.5" step="0.5" />
+            </Field>
+            <Field label="Venue">
+              <Segmented label="Venue" className="seg-fill" value={state.venue} onChange={(venue) => setState({ ...state, venue })}
+                options={[{ value: 'home', label: `${labelA} home` }, { value: 'neutral', label: 'Neutral' }, { value: 'away', label: `${labelB} home` }]} />
+            </Field>
+            <Factor label="Rivalry game, pulled toward a pick'em" value={WALTERS_CFB.rivalryPull.toFixed(1)} checked={state.rivalry} onChange={() => setState({ ...state, rivalry: !state.rivalry })} />
+          </section>
 
-      {/* Venue */}
-      <div className="walters-panel">
-        <div className="walters-section-header">
-          <span className="icon">🏟️</span> Venue & Game Type
+          <section className="panel" aria-label="Situational factors">
+            <h2>Situation</h2>
+            <p className="muted">S-factors, in points. Auto comes from this week's schedule, travel and stadium data. Suggested is worth a look but never applied for you.</p>
+            <div className="factor-cols">{renderFactors('a')}{renderFactors('b')}</div>
+          </section>
+
+          <section className="panel" aria-label="Quarterbacks">
+            <h2>Quarterbacks</h2>
+            <p className="muted">C-factors, in points. There's no NCAA-wide injury report, so this is always yours to set.</p>
+            <div className="factor-cols">{renderQb('a')}{renderQb('b')}</div>
+          </section>
+
+          <RatingUpdater />
         </div>
 
-        <div className="venue-selector">
-          <button className={`venue-btn ${state.venue === 'home' ? 'active' : ''}`} onClick={() => setState({ ...state, venue: 'home' })}>
-            {labelA} Home
-          </button>
-          <button className={`venue-btn ${state.venue === 'neutral' ? 'active' : ''}`} onClick={() => setState({ ...state, venue: 'neutral' })}>
-            Neutral
-          </button>
-          <button className={`venue-btn ${state.venue === 'away' ? 'active' : ''}`} onClick={() => setState({ ...state, venue: 'away' })}>
-            {labelB} Home
-          </button>
-        </div>
-
-        <FactorCard
-          label="Rivalry game"
-          value={`pulls the margin ${WALTERS_CFB.rivalryPull.toFixed(1)} pt toward a pick'em`}
-          checked={state.rivalry}
-          onChange={() => setState({ ...state, rivalry: !state.rivalry })}
-        />
-      </div>
-
-      {/* S-Factors */}
-      <div className="walters-panel">
-        <div className="walters-section-header">
-          <span className="icon">⚡</span> S-Factors (Situational)
-        </div>
-        <div className="walters-grid">
-          {renderFactors('a')}
-          {renderFactors('b')}
-        </div>
-        <div className="walters-note">
-          AUTO = detected from this week's schedule, travel and stadium data. SUGGESTED = worth a look, never applied on
-          its own. Tap any factor to change it.
-        </div>
-      </div>
-
-      {/* C-Factors */}
-      <div className="walters-panel">
-        <div className="walters-section-header">
-          <span className="icon">🏥</span> C-Factors (Quarterback)
-        </div>
-        <div className="walters-grid">
-          {renderQb('a')}
-          {renderQb('b')}
-        </div>
-        <div className="walters-note">
-          There's no NCAA-wide injury report (the SEC and Big Ten publish their own), so QB status is always yours to set.
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="walters-actions">
-        <button className="walters-btn walters-btn-secondary" onClick={handleSwapTeams}>
-          ⇄ Swap
-        </button>
-        <button className="walters-btn walters-btn-secondary" onClick={handleReset}>
-          Reset
-        </button>
-      </div>
-
-      {!result && (
-        <p className="walters-note" style={{ textAlign: 'center', marginTop: '1rem' }}>
-          Pick two teams (or enter both power ratings) to see the true line.
-        </p>
-      )}
-
-      {/* Results */}
-      {result && (
-        <div className="walters-results">
-          <div className="walters-results-header">College Football Walters Protocol Projection</div>
-          <div className={`walters-true-line ${result.trueLine < 0 ? 'negative' : 'positive'}`}>
-            {result.trueLine > 0 ? '+' : ''}{result.trueLine.toFixed(1)}
-          </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            True line: {lineLabel(Math.round(result.trueLine * 10) / 10, labelA, labelB)}
-          </div>
-
-          {result.marketSpread === null ? (
-            <p className="walters-note">Enter the market spread to see the edge.</p>
+        <div className="panel tool-side" aria-live="polite">
+          {!result ? (
+            <StateMessage title="No matchup yet"><p>Pick two teams, or enter both power ratings, to see the true line.</p></StateMessage>
           ) : (
-            <>
-              <div className="walters-edge-display">
-                <div className="edge-item">
-                  <div className="edge-label">Market</div>
-                  <div className="edge-value">{lineLabel(result.marketSpread, labelA, labelB)}</div>
-                </div>
-                <div className="edge-item">
-                  <div className="edge-label">Edge</div>
-                  <div
-                    className="edge-value"
-                    style={{ color: result.edge! >= WALTERS_CFB.thresholds.bet ? '#10b981' : result.edge! >= WALTERS_CFB.thresholds.lean ? '#fbbf24' : '#ef4444' }}
-                  >
-                    {result.edge!.toFixed(1)} pts
-                  </div>
-                </div>
-                {result.pick !== null && (
-                  <div className="edge-item">
-                    <div className="edge-label">{pickLabel} covers</div>
-                    <div className="edge-value">{result.pickProbability!.toFixed(1)}%</div>
-                  </div>
-                )}
-              </div>
+            <div className="result">
+              <h2>{labelB} {state.venue === 'home' ? 'at' : 'vs'} {labelA}</h2>
+              <Bib
+                muted={!hasPick}
+                label="True line"
+                value={lineLabel(Math.round(result.trueLine * 10) / 10, labelA, labelB)}
+                note={result.marketSpread === null ? 'Enter the market spread to see the edge.' : recommendation}
+              />
+              {result.marketSpread !== null && (
+                <dl className="figures">
+                  <div><dt>Market</dt><dd className="num">{lineLabel(result.marketSpread, labelA, labelB)}</dd></div>
+                  <div><dt>Edge, points</dt><dd className={`num ${result.edge! >= WALTERS_CFB.thresholds.lean ? 'pos' : ''}`}>{result.edge!.toFixed(1)}</dd></div>
+                  {result.pick !== null && <div><dt>{pickLabel} covers</dt><dd className="num">{result.pickProbability!.toFixed(1)}%</dd></div>}
+                </dl>
+              )}
+              {result.marketSpread !== null && result.cappedForBigSpread && (
+                <p className="note"><b>Capped at Lean.</b> Games with {WALTERS_CFB.bigSpread}+ point lines are the least predictable: starters sit and garbage time decides it.</p>
+              )}
+              {result.marketSpread !== null && result.pick !== null && result.edge! >= WALTERS_CFB.thresholds.checkNews && (
+                <p className="note"><b>Check the news.</b> A {result.edge!.toFixed(1)}-point edge usually means the market knows something the ratings don't. Look for QB, injury and suspension reports first.</p>
+              )}
 
-              <div className={`walters-recommendation ${result.pick === null ? 'no-bet' : result.confidence.toLowerCase().replace('_', '-')}`}>
-                {recommendation}
-              </div>
-              {result.cappedForBigSpread && (
-                <p className="walters-note">
-                  Capped at LEAN: {WALTERS_CFB.bigSpread}+ point games are the least predictable (starters sit, garbage time).
+              <button type="button" className="btn btn-block" onClick={handleApplyToKelly} disabled={result.pick === null}>
+                {result.pick !== null
+                  ? <>Use {pickLabel} {spreadText(result.pickSpread!)} in Kelly <Icon name="arrow" /></>
+                  : result.marketSpread === null
+                    ? 'Enter a market spread to size a bet'
+                    : 'No edge at this line'}
+              </button>
+
+              <Disclosure summary="How the line was built">
+                <ul className="plain-list driver-list">
+                  {([
+                    ['Rating difference', result.breakdown.baseMargin],
+                    ['Home field', result.breakdown.homeField],
+                    [`${labelA} situation`, result.breakdown.situationalA],
+                    [`${labelB} situation`, result.breakdown.situationalB],
+                    [`${labelA} QB`, result.breakdown.injuriesA],
+                    [`${labelB} QB`, result.breakdown.injuriesB],
+                    ['Rivalry pull', result.breakdown.rivalryAdjustment],
+                    [`Predicted margin, ${labelA} minus ${labelB}`, result.predictedMargin],
+                  ] as [string, number][]).map(([label, value]) => (
+                    <li key={label}><span>{label}</span><b className={`num ${value > 0 ? 'pos' : value < 0 ? 'neg' : ''}`}>{signed(value)}</b></li>
+                  ))}
+                </ul>
+                <p className="field-hint">
+                  Cover chance assumes the final margin lands within a normal spread of ±{result.sigma.toFixed(1)} points
+                  of the projection. Pushes are ignored.
                 </p>
-              )}
-              {result.pick !== null && result.edge! >= WALTERS_CFB.thresholds.checkNews && (
-                <div className="walters-hint" style={{ marginTop: '0.75rem' }}>
-                  ⚠ This {result.edge!.toFixed(1)}-point edge usually means the market knows something the ratings don't.
-                  Check QB, injury and suspension news before betting.
-                </div>
-              )}
-            </>
-          )}
-
-          <div>
-            <button className="breakdown-toggle" onClick={() => setShowBreakdown(!showBreakdown)}>
-              {showBreakdown ? 'Hide' : 'Show'} Calculation Breakdown
-            </button>
-          </div>
-
-          {showBreakdown && (
-            <div className="breakdown-panel">
-              {[
-                ['Base Margin (Rating Δ)', result.breakdown.baseMargin],
-                ['Home Field Adj', result.breakdown.homeField],
-                [`${labelA} S-Factors`, result.breakdown.situationalA],
-                [`${labelB} S-Factors`, result.breakdown.situationalB],
-                [`${labelA} QB`, result.breakdown.injuriesA],
-                [`${labelB} QB`, result.breakdown.injuriesB],
-                ['Rivalry Pull', result.breakdown.rivalryAdjustment],
-                ['Predicted Margin (A − B)', result.predictedMargin],
-              ].map(([label, value]) => (
-                <div className="breakdown-row" key={label as string}>
-                  <span className="breakdown-label">{label}</span>
-                  <span className={`breakdown-value ${(value as number) >= 0 ? 'positive' : 'negative'}`}>
-                    {signed(value as number)}
-                  </span>
-                </div>
-              ))}
-              <p className="walters-note">
-                Cover chance assumes the final margin lands within a normal spread of ±{result.sigma.toFixed(1)} points
-                of the projection; pushes are ignored.
-              </p>
+              </Disclosure>
             </div>
           )}
-
-          <button
-            className="walters-btn walters-btn-primary"
-            style={{ marginTop: '1rem', width: '100%' }}
-            onClick={handleApplyToKelly}
-            disabled={result.pick === null}
-          >
-            {result.pick !== null
-              ? `Use ${pickLabel} ${spreadText(result.pickSpread!)} in Kelly Calculator →`
-              : result.marketSpread === null
-                ? 'Enter a market spread to size a bet'
-                : 'No edge at this line'}
-          </button>
         </div>
-      )}
+      </div>
 
       {/* Track record */}
       {record && record.picks > 0 && (
-        <div className="walters-panel" style={{ marginTop: '1rem' }}>
-          <div className="walters-section-header">
-            <span className="icon">📈</span> Model track record
-          </div>
-          <div className="walters-record">
-            <strong>{record.picks}</strong> graded picks (LEAN or better):{' '}
-            <strong>{record.wins}-{record.losses}{record.pushes ? `-${record.pushes}` : ''}</strong> against the spread
-            {record.withClose > 0 && (
-              <>
-                {' '}· beat the closing line in <strong>{record.beatClose} of {record.withClose}</strong> (average{' '}
-                {signed(record.averageClv ?? 0)} pts)
-              </>
-            )}
-            . Logged 72 hours before kickoff at the consensus line.
-          </div>
-        </div>
+        <section className="panel" aria-label="Model track record">
+          <h2>How the model has done</h2>
+          <dl className="figures">
+            <div><dt>Against the spread</dt><dd className="num">{record.wins}-{record.losses}{record.pushes ? `-${record.pushes}` : ''}</dd></div>
+            <div><dt>Graded picks</dt><dd className="num">{record.picks}</dd></div>
+            {record.withClose > 0 && <>
+              <div><dt>Beat the closing line</dt><dd className="num">{record.beatClose} of {record.withClose}</dd></div>
+              <div><dt>Average line value</dt><dd className="num">{signed(record.averageClv ?? 0)}<small>pts</small></dd></div>
+            </>}
+          </dl>
+          <p className="field-hint">Lean or better, logged 72 hours before kickoff at the consensus line.</p>
+        </section>
       )}
+
+      <p className="field-hint">
+        Power ratings blend SP+ and FPI (points against an average FBS team), plus {WALTERS_CFB.homeFieldAdvantage.toFixed(1)} for home
+        field, then schedule, travel and QB factors. Lines of {WALTERS_CFB.bigSpread}+ cap at Lean.
+        {data?.meta?.updatedAt && ` Week ${data.meta.week} slate updated ${shortDate(data.meta.updatedAt)}${data.meta.ratingsUpdatedAt ? `, ratings ${shortDate(data.meta.ratingsUpdatedAt)}` : ''}${data.meta.poll ? `. Ranks: ${data.meta.poll}` : ''}.`}
+      </p>
     </div>
   );
 };

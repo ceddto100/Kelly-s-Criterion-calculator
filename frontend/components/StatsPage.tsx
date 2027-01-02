@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useHiddenSports } from '../utils/sportVisibility';
-import { AutoTeamLogo, LeagueLogo } from './TeamLogo';
+import { AutoTeamLogo } from './TeamLogo';
+import { Field, Icon, Loading, Segmented, StateMessage } from './ui';
 
-const STATS_SPORTS: { key: 'NBA' | 'NFL' | 'NHL'; label: string; icon: string; defaultCategory: string }[] = [
-  { key: 'NBA', label: 'NBA', icon: '🏀', defaultCategory: 'ppg' },
-  { key: 'NFL', label: 'NFL', icon: '🏈', defaultCategory: 'ppg' },
-  { key: 'NHL', label: 'NHL', icon: '🏒', defaultCategory: 'xgf60' },
+const STATS_SPORTS: { key: 'NBA' | 'NFL' | 'NHL'; label: string; defaultCategory: string }[] = [
+  { key: 'NBA', label: 'NBA', defaultCategory: 'ppg' },
+  { key: 'NFL', label: 'NFL', defaultCategory: 'ppg' },
+  { key: 'NHL', label: 'NHL', defaultCategory: 'xgf60' },
 ];
 
 interface StatsData {
@@ -30,7 +31,7 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
     }
   }, [hiddenSports]); // eslint-disable-line react-hooks/exhaustive-deps
   const [statsData, setStatsData] = useState<StatsData[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
@@ -103,15 +104,18 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
     }
   };
 
+  // The stat feeds quote their text columns.
+  const unquote = (cell: string) => cell.trim().replace(/^"(.*)"$/, '$1');
+
   const parseCSV = (csvText: string): StatsData[] => {
     const lines = csvText.trim().split('\n');
     if (lines.length === 0) return [];
 
-    const headers = lines[0].split(',').map((h) => h.trim());
+    const headers = lines[0].split(',').map(unquote);
     const data: StatsData[] = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(',').map((v) => v.trim());
+      const values = lines[i].split(',').map(unquote);
       if (values.length === headers.length) {
         const row: StatsData = {};
         headers.forEach((header, index) => {
@@ -199,253 +203,96 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
     return sorted.slice(0, 3);
   };
 
-  const getCellColor = (value: number, column: string) => {
-    if (column === getTableHeaders()[0]) return null; // Don't color team names
-
-    const statColumn = getStatColumn();
-    if (column !== statColumn) return null;
-
-    const values = statsData.map((row) => Number(row[column]) || 0);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const range = max - min;
-
-    if (range === 0) return null;
-
-    const normalized = (value - min) / range;
-    const higherIsBetter = currentCategory?.higherIsBetter ?? true;
-    const score = higherIsBetter ? normalized : 1 - normalized;
-
-    // Green to red gradient
-    if (score >= 0.7) {
-      return { background: 'rgba(34, 197, 94, 0.2)', border: '1px solid rgba(34, 197, 94, 0.4)' };
-    } else if (score >= 0.4) {
-      return { background: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.3)' };
-    } else {
-      return { background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)' };
-    }
+  /** 0 (worst in the league) to 1 (best), respecting stats where low is good. */
+  const statRange = (() => {
+    const values = statsData.map((row) => Number(row[getStatColumn()]) || 0);
+    return { min: Math.min(...values), max: Math.max(...values) };
+  })();
+  const strength = (value: number): number | null => {
+    const range = statRange.max - statRange.min;
+    if (!Number.isFinite(range) || range === 0) return null;
+    const normalized = (value - statRange.min) / range;
+    return currentCategory?.higherIsBetter ?? true ? normalized : 1 - normalized;
   };
 
-  const getMedalIcon = (index: number) => {
-    if (index === 0) return '🥇';
-    if (index === 1) return '🥈';
-    if (index === 2) return '🥉';
-    return `${index + 1}`;
-  };
+  const fmt = (value: string | number) => (typeof value === 'number' ? value.toLocaleString(undefined, { maximumFractionDigits: 2 }) : value);
 
   const displayData = getSortedAndFilteredData();
   const topPerformers = getTopPerformers();
 
+  const headers = getTableHeaders();
+  const statColumn = getStatColumn();
+  const columnName = (h: string) => (h === statColumn && currentCategory ? currentCategory.label.replace(/ \(.*\)$/, '') : h.replace(/_/g, ' '));
+  const clearSearch = <button type="button" className="btn btn-quiet" onClick={() => setSearchQuery('')}>Clear search</button>;
+
   return (
-    <div style={styles.container}>
-      <div style={styles.header}>
-        <h2 style={styles.title}>📈 Sports Statistics</h2>
-        <p style={styles.subtitle}>
-          Comprehensive team analytics from {sport} - Make data-driven betting decisions
-        </p>
-      </div>
-
-      <div style={styles.controls}>
-        <div style={styles.sportToggle}>
-          {visibleSports.map((sp) => (
-            <button
-              key={sp.key}
-              onClick={() => {
-                setSport(sp.key);
-                setStatCategory(sp.defaultCategory);
-              }}
-              style={{
-                ...styles.sportButton,
-                ...(sport === sp.key ? styles.sportButtonActive : {}),
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <LeagueLogo sport={sp.key} fallback={sp.icon} size={20} /> {sp.label}
-              </span>
-            </button>
-          ))}
+    <div className="stack">
+      <section className="panel" aria-label="Choose a stat">
+        <div className="stats-controls">
+          <Segmented label="Sport" value={sport} options={visibleSports.map((sp) => ({ value: sp.key, label: <><Icon name={sp.key} size={18} />{sp.label}</> }))}
+            onChange={(key) => { setSport(key); setStatCategory(STATS_SPORTS.find((sp) => sp.key === key)!.defaultCategory); }} />
+          <Field label="Stat" htmlFor="stat-category">
+            <select id="stat-category" className="input" value={statCategory} onChange={(e) => setStatCategory(e.target.value)}>
+              {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.label}</option>)}
+            </select>
+          </Field>
+          <Field label="Find a team" htmlFor="stat-search">
+            <input id="stat-search" type="search" className="input" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Team name" />
+          </Field>
         </div>
 
-        <select
-          value={statCategory}
-          onChange={(e) => setStatCategory(e.target.value)}
-          style={styles.categorySelect}
-        >
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.label}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="text"
-          placeholder="🔍 Search teams..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          style={styles.searchInput}
-        />
-      </div>
-
-      {!loading && !error && statsData.length > 0 && topPerformers.length > 0 && (
-        <div style={styles.topPerformersSection}>
-          <h3 style={styles.sectionTitle}>🏆 Top Performers</h3>
-          <div style={styles.topPerformersGrid}>
-            {topPerformers.map((team, index) => {
-              const teamName = String(team[getTableHeaders()[0]]);
-              const statValue = team[getStatColumn()];
-              const medal = getMedalIcon(index);
-
-              return (
-                <div
-                  key={index}
-                  style={{
-                    ...styles.performerCard,
-                    ...(index === 0 ? styles.performerCardFirst : {}),
-                  }}
-                >
-                  <div style={styles.medalBadge}>{medal}</div>
-                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
-                    <AutoTeamLogo
-                      sport={sport}
-                      name={teamName}
-                      abbr={team.abbreviation ? String(team.abbreviation) : undefined}
-                      size={48}
-                    />
-                  </div>
-                  <div style={styles.performerTeam}>{teamName}</div>
-                  <div style={styles.performerStat}>
-                    {typeof statValue === 'number'
-                      ? statValue.toLocaleString(undefined, { maximumFractionDigits: 2 })
-                      : statValue}
-                  </div>
-                  <div style={styles.performerLabel}>
-                    {currentCategory?.label}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <div style={styles.statsCard}>
-        {loading && (
-          <div style={styles.loadingState}>
-            <div style={styles.spinner}>⏳</div>
-            <p style={styles.loadingText}>Loading stats…</p>
-          </div>
+        {loading && <Loading label="Loading stats…" rows={8} />}
+        {!loading && error && (
+          <StateMessage kind="error" title="Stats didn't load" action={<button type="button" className="btn" onClick={loadStats}><Icon name="refresh" /> Try again</button>}><p>{error}</p></StateMessage>
         )}
+        {!loading && !error && statsData.length === 0 && <StateMessage title="No numbers for this stat yet"><p>Try another stat from the list.</p></StateMessage>}
 
-        {error && (
-          <div style={styles.errorState}>
-            <div style={styles.errorIcon}>⚠️</div>
-            <p style={styles.errorText}>{error}</p>
-            <button onClick={loadStats} style={styles.retryButton}>
-              Retry
-            </button>
-          </div>
+        {!loading && !error && topPerformers.length > 0 && (
+          <ol className="podium" aria-label={`Top three, ${currentCategory?.label}`}>
+            {topPerformers.map((team, index) => (
+              <li key={index}>
+                <AutoTeamLogo sport={sport} name={String(team[headers[0]])} abbr={team.abbreviation ? String(team.abbreviation) : undefined} size={44} />
+                <span>{String(team[headers[0]])}</span>
+                <div><b className="num">{fmt(team[statColumn])}</b><i className="num" aria-hidden="true">{index + 1}</i></div>
+              </li>
+            ))}
+          </ol>
         )}
+      </section>
 
-        {!loading && !error && statsData.length === 0 && (
-          <div style={styles.emptyState}>
-            <div style={styles.emptyIcon}>📊</div>
-            <p style={styles.emptyText}>No stats available</p>
+      {!loading && !error && statsData.length > 0 && (
+        <section className="panel" aria-label="Rankings">
+          <div className="section-head">
+            <h2>{currentCategory?.label}</h2>
+            <span className="count">{displayData.length} of {statsData.length} teams</span>
           </div>
-        )}
-
-        {!loading && !error && displayData.length === 0 && statsData.length > 0 && (
-          <div style={styles.emptyState}>
-            <div style={styles.emptyIcon}>🔍</div>
-            <p style={styles.emptyText}>No teams match your search</p>
-          </div>
-        )}
-
-        {!loading && !error && displayData.length > 0 && (
-          <>
-            <div style={styles.tableHeader}>
-              <div style={styles.tableTitle}>
-                📊 {currentCategory?.label} Rankings
-              </div>
-              <div style={styles.tableInfo}>
-                Showing {displayData.length} of {statsData.length} teams
-              </div>
-            </div>
-            <div style={styles.tableContainer}>
-              <table style={styles.table}>
+          {displayData.length === 0 ? <StateMessage title={`No team matches "${searchQuery}"`} action={clearSearch} /> : (
+            <div className="table-wrap">
+              <table className="table">
                 <thead>
                   <tr>
-                    <th style={{ ...styles.th, ...styles.rankColumn }}>#</th>
-                    {getTableHeaders().map((header, index) => (
-                      <th
-                        key={index}
-                        style={{
-                          ...styles.th,
-                          ...(index === 0 ? styles.teamColumn : styles.dataColumn),
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => handleSort(header)}
-                      >
-                        <div style={styles.thContent}>
-                          {header}
-                          {sortColumn === header && (
-                            <span style={styles.sortIcon}>
-                              {sortDirection === 'asc' ? ' ▲' : ' ▼'}
-                            </span>
-                          )}
-                        </div>
+                    <th scope="col">#</th>
+                    {headers.map((header) => (
+                      <th key={header} scope="col" aria-sort={sortColumn === header ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'} className={header === statColumn ? 'is-stat' : ''}>
+                        <button type="button" onClick={() => handleSort(header)}>{columnName(header)}<Icon name="chevron" size={14} className={sortColumn === header ? (sortDirection === 'asc' ? 'is-asc' : 'is-desc') : 'is-off'} /></button>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {displayData.map((row, rowIndex) => (
-                    <tr
-                      key={rowIndex}
-                      style={styles.tr}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.background = 'rgba(168, 85, 247, 0.1)';
-                        (e.currentTarget as HTMLElement).style.transform = 'translateX(4px)';
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.background = 'transparent';
-                        (e.currentTarget as HTMLElement).style.transform = 'translateX(0)';
-                      }}
-                    >
-                      <td style={{ ...styles.td, ...styles.rankCell }}>
-                        <span style={styles.rankNumber}>
-                          {rowIndex < 3 ? getMedalIcon(rowIndex) : rowIndex + 1}
-                        </span>
-                      </td>
-                      {getTableHeaders().map((header, colIndex) => {
+                    <tr key={rowIndex}>
+                      <td className="num">{rowIndex + 1}</td>
+                      {headers.map((header, colIndex) => {
                         const value = row[header];
-                        const cellStyle =
-                          typeof value === 'number'
-                            ? getCellColor(value, header)
-                            : null;
-
+                        const s = header === statColumn && typeof value === 'number' ? strength(value) : null;
+                        if (colIndex === 0) {
+                          return <th key={header} scope="row"><span className="with-logo"><AutoTeamLogo sport={sport} name={String(value)} abbr={row.abbreviation ? String(row.abbreviation) : undefined} size={26} />{value}</span></th>;
+                        }
                         return (
-                          <td
-                            key={colIndex}
-                            style={{
-                              ...styles.td,
-                              ...(colIndex === 0 ? styles.teamNameCell : styles.dataCell),
-                              ...(cellStyle || {}),
-                            }}
-                          >
-                            {colIndex === 0 ? (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem' }}>
-                                <AutoTeamLogo
-                                  sport={sport}
-                                  name={String(value)}
-                                  abbr={row.abbreviation ? String(row.abbreviation) : undefined}
-                                  size={24}
-                                />
-                                {value}
-                              </span>
-                            ) : typeof value === 'number'
-                              ? value.toLocaleString(undefined, { maximumFractionDigits: 2 })
-                              : value}
+                          <td key={header} className={`num ${header === statColumn ? 'is-stat' : ''}`}>
+                            <span className="stat-value">{fmt(value)}</span>
+                            {s !== null && <span className={`stat-bar ${s >= 0.7 ? 'is-good' : s >= 0.4 ? '' : 'is-poor'}`} aria-hidden="true"><i style={{ width: `${Math.max(4, s * 100)}%` }} /></span>}
                           </td>
                         );
                       })}
@@ -454,349 +301,10 @@ export const StatsPage: React.FC<StatsPageProps> = () => {
                 </tbody>
               </table>
             </div>
-          </>
-        )}
-      </div>
-
-      <div style={styles.infoCard}>
-        <div style={styles.infoHeader}>
-          <h3 style={styles.infoTitle}>💡 Reading the table</h3>
-        </div>
-        <ul style={styles.infoList}>
-          <li style={styles.infoItem}>Tap a column header to sort.</li>
-          <li style={styles.infoItem}>Green = top of the league, yellow = middle, red = bottom.</li>
-        </ul>
-      </div>
+          )}
+          <p className="field-hint">A longer bar is better for that stat, even where a low number is good. Tap a column heading to sort.</p>
+        </section>
+      )}
     </div>
   );
-};
-
-const styles: { [key: string]: React.CSSProperties } = {
-  container: {
-    padding: '20px',
-    maxWidth: '1200px',
-    margin: '0 auto',
-    paddingBottom: '100px',
-  },
-  header: {
-    marginBottom: '30px',
-    textAlign: 'center',
-  },
-  title: {
-    fontSize: '36px',
-    fontWeight: 'bold',
-    marginBottom: '10px',
-    background: 'var(--accent-gradient)',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    backgroundClip: 'text',
-  },
-  subtitle: {
-    fontSize: '16px',
-    color: 'rgba(255, 255, 255, 0.7)',
-    maxWidth: '600px',
-    margin: '0 auto',
-  },
-  controls: {
-    display: 'flex',
-    gap: '15px',
-    marginBottom: '25px',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-  },
-  sportToggle: {
-    display: 'flex',
-    gap: '10px',
-  },
-  sportButton: {
-    padding: '12px 24px',
-    fontSize: '16px',
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.7)',
-    background: 'rgba(255, 255, 255, 0.1)',
-    border: '1px solid rgba(255, 255, 255, 0.2)',
-    borderRadius: '12px',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-  },
-  sportButtonActive: {
-    background: 'var(--accent-gradient)',
-    color: 'white',
-    boxShadow: '0 4px 15px rgba(168, 85, 247, 0.3)',
-    transform: 'translateY(-2px)',
-  },
-  categorySelect: {
-    padding: '12px 16px',
-    fontSize: '14px',
-    color: 'white',
-    background: 'rgba(255, 255, 255, 0.1)',
-    border: '1px solid rgba(255, 255, 255, 0.2)',
-    borderRadius: '12px',
-    cursor: 'pointer',
-    outline: 'none',
-    minWidth: '200px',
-    transition: 'all 0.3s ease',
-  },
-  searchInput: {
-    padding: '12px 16px',
-    fontSize: '14px',
-    color: 'white',
-    background: 'rgba(255, 255, 255, 0.1)',
-    border: '1px solid rgba(255, 255, 255, 0.2)',
-    borderRadius: '12px',
-    outline: 'none',
-    flex: '1',
-    minWidth: '200px',
-    transition: 'all 0.3s ease',
-  },
-  topPerformersSection: {
-    marginBottom: '30px',
-  },
-  sectionTitle: {
-    fontSize: '20px',
-    fontWeight: '700',
-    color: 'white',
-    marginBottom: '15px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  topPerformersGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-    gap: '15px',
-    marginBottom: '10px',
-  },
-  performerCard: {
-    background: 'rgba(255, 255, 255, 0.08)',
-    backdropFilter: 'blur(10px)',
-    borderRadius: '16px',
-    border: '1px solid rgba(255, 255, 255, 0.2)',
-    padding: '20px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '8px',
-    transition: 'all 0.3s ease',
-    cursor: 'pointer',
-  },
-  performerCardFirst: {
-    background: 'rgba(234, 179, 8, 0.15)',
-    border: '2px solid rgba(234, 179, 8, 0.4)',
-    boxShadow: '0 8px 32px rgba(234, 179, 8, 0.2)',
-  },
-  medalBadge: {
-    fontSize: '32px',
-    marginBottom: '5px',
-  },
-  performerTeam: {
-    fontSize: '18px',
-    fontWeight: '700',
-    color: 'white',
-    textAlign: 'center',
-  },
-  performerStat: {
-    fontSize: '28px',
-    fontWeight: 'bold',
-    background: 'var(--accent-gradient)',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    backgroundClip: 'text',
-  },
-  performerLabel: {
-    fontSize: '12px',
-    color: 'rgba(255, 255, 255, 0.6)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
-  },
-  statsCard: {
-    background: 'rgba(255, 255, 255, 0.05)',
-    backdropFilter: 'blur(10px)',
-    borderRadius: '16px',
-    border: '1px solid rgba(255, 255, 255, 0.2)',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-    minHeight: '400px',
-    overflow: 'hidden',
-  },
-  tableHeader: {
-    padding: '20px 24px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '10px',
-  },
-  tableTitle: {
-    fontSize: '18px',
-    fontWeight: '700',
-    color: 'white',
-  },
-  tableInfo: {
-    fontSize: '14px',
-    color: 'rgba(255, 255, 255, 0.6)',
-  },
-  tableContainer: {
-    overflowX: 'auto',
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    tableLayout: 'fixed',
-  },
-  th: {
-    padding: '12px 8px',
-    textAlign: 'left',
-    fontSize: '13px',
-    fontWeight: '700',
-    color: 'white',
-    background: 'rgba(168, 85, 247, 0.15)',
-    borderBottom: '2px solid rgba(168, 85, 247, 0.4)',
-    position: 'sticky',
-    top: 0,
-    zIndex: 10,
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
-    transition: 'background 0.2s ease',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  thContent: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '5px',
-  },
-  sortIcon: {
-    fontSize: '10px',
-    opacity: 0.8,
-  },
-  rankColumn: {
-    width: '36px',
-    textAlign: 'center',
-  },
-  teamColumn: {
-    width: 'auto',
-  },
-  dataColumn: {
-    width: '70px',
-    textAlign: 'center',
-  },
-  td: {
-    padding: '12px 8px',
-    fontSize: '14px',
-    color: 'rgba(255, 255, 255, 0.9)',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-    transition: 'all 0.2s ease',
-    overflow: 'hidden',
-  },
-  teamNameCell: {
-    fontWeight: '600',
-    color: 'white',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
-  },
-  dataCell: {
-    textAlign: 'center',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
-  },
-  rankCell: {
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-  rankNumber: {
-    fontSize: '16px',
-  },
-  tr: {
-    background: 'transparent',
-    transition: 'all 0.2s ease',
-  },
-  loadingState: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '60px 20px',
-  },
-  spinner: {
-    fontSize: '48px',
-    marginBottom: '20px',
-    animation: 'spin 2s linear infinite',
-  },
-  loadingText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: '16px',
-  },
-  errorState: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '60px 20px',
-  },
-  errorIcon: {
-    fontSize: '48px',
-    marginBottom: '20px',
-  },
-  errorText: {
-    color: 'rgba(239, 68, 68, 0.9)',
-    fontSize: '16px',
-    marginBottom: '20px',
-  },
-  retryButton: {
-    padding: '12px 24px',
-    fontSize: '14px',
-    fontWeight: '600',
-    color: 'white',
-    background: 'var(--accent-gradient)',
-    border: 'none',
-    borderRadius: '12px',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-  },
-  emptyState: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '60px 20px',
-  },
-  emptyIcon: {
-    fontSize: '48px',
-    marginBottom: '20px',
-  },
-  emptyText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: '16px',
-  },
-  infoCard: {
-    marginTop: '25px',
-    padding: '24px',
-    background: 'rgba(59, 130, 246, 0.1)',
-    backdropFilter: 'blur(10px)',
-    borderRadius: '16px',
-    border: '1px solid rgba(59, 130, 246, 0.3)',
-  },
-  infoHeader: {
-    marginBottom: '15px',
-  },
-  infoTitle: {
-    fontSize: '18px',
-    fontWeight: '700',
-    color: 'white',
-  },
-  infoList: {
-    margin: 0,
-    paddingLeft: '20px',
-    listStyle: 'none',
-  },
-  infoItem: {
-    fontSize: '14px',
-    color: 'rgba(255, 255, 255, 0.8)',
-    lineHeight: '1.8',
-    marginBottom: '8px',
-    position: 'relative',
-    paddingLeft: '0',
-  },
 };

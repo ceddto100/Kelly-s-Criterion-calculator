@@ -1,4 +1,5 @@
 import React from "react";
+import { BoxScore, type BoxRow } from "../components/ui";
 
 export type FootballStats = {
   teamPointsFor: string;
@@ -20,116 +21,14 @@ type Props = {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
+const ROWS: BoxRow[] = [
+  { label: "Points per game", a: "teamPointsFor", b: "opponentPointsFor", placeholder: ["26.1", "22.5"], step: "0.1", better: "high" },
+  { label: "Points allowed", a: "teamPointsAgainst", b: "opponentPointsAgainst", placeholder: ["20.8", "23.1"], step: "0.1", better: "low" },
+  { label: "Yards gained", note: "per game", a: "teamOffYards", b: "opponentOffYards", placeholder: ["385.2", "350.7"], step: "0.1", better: "high" },
+  { label: "Yards allowed", note: "per game", a: "teamDefYards", b: "opponentDefYards", placeholder: ["330.1", "365.4"], step: "0.1", better: "low" },
+  { label: "Turnover diff.", note: "season", a: "teamTurnoverDiff", b: "opponentTurnoverDiff", placeholder: ["7", "-2"], step: "1", better: "high" },
+];
+
 export default function FootballEstimator({ stats, onChange }: Props) {
-  const InputWithTeamLabel = ({
-    name,
-    value,
-    placeholder,
-    teamName,
-    step = "0.1"
-  }: {
-    name: string;
-    value: string;
-    placeholder: string;
-    teamName?: string;
-    step?: string;
-  }) => (
-    <div style={{ position: 'relative' }}>
-      <input
-        name={name}
-        type="number"
-        step={step}
-        className="input-field"
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        style={teamName ? { paddingTop: '1.5rem' } : {}}
-      />
-      {teamName && (
-        <span className="team-name-label">
-          {teamName}
-        </span>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="stats-grid">
-      <h4 className="grid-header">Metric</h4>
-      <h4 className="grid-header">Your Team</h4>
-      <h4 className="grid-header">Opponent</h4>
-
-      <span>Points per game (your team first)</span>
-      <InputWithTeamLabel
-        name="teamPointsFor"
-        value={stats.teamPointsFor}
-        placeholder="26.1"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentPointsFor"
-        value={stats.opponentPointsFor}
-        placeholder="22.5"
-        teamName={stats.teamBName}
-      />
-
-      <span>Points Allowed</span>
-      <InputWithTeamLabel
-        name="teamPointsAgainst"
-        value={stats.teamPointsAgainst}
-        placeholder="20.8"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentPointsAgainst"
-        value={stats.opponentPointsAgainst}
-        placeholder="23.1"
-        teamName={stats.teamBName}
-      />
-
-      <span>Offensive Yards</span>
-      <InputWithTeamLabel
-        name="teamOffYards"
-        value={stats.teamOffYards}
-        placeholder="385.2"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentOffYards"
-        value={stats.opponentOffYards}
-        placeholder="350.7"
-        teamName={stats.teamBName}
-      />
-
-      <span>Defensive Yards</span>
-      <InputWithTeamLabel
-        name="teamDefYards"
-        value={stats.teamDefYards}
-        placeholder="330.1"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentDefYards"
-        value={stats.opponentDefYards}
-        placeholder="365.4"
-        teamName={stats.teamBName}
-      />
-
-      <span>Turnover Diff.</span>
-      <InputWithTeamLabel
-        name="teamTurnoverDiff"
-        value={stats.teamTurnoverDiff}
-        placeholder="7"
-        teamName={stats.teamAName}
-        step="1"
-      />
-      <InputWithTeamLabel
-        name="opponentTurnoverDiff"
-        value={stats.opponentTurnoverDiff}
-        placeholder="-2"
-        teamName={stats.teamBName}
-        step="1"
-      />
-    </div>
-  );
+  return <BoxScore rows={ROWS} values={stats} onChange={onChange} teamA={stats.teamAName} teamB={stats.teamBName} fallbackA="Your team" fallbackB="Opponent" />;
 }

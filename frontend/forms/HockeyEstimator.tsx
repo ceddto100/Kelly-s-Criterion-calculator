@@ -1,4 +1,5 @@
 import React from "react";
+import { BoxScore, type BoxRow } from "../components/ui";
 
 export type HockeyStats = {
   homeXgf60: string;      // Home Expected Goals For per 60
@@ -24,150 +25,16 @@ type Props = {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
+const ROWS: BoxRow[] = [
+  { label: "xGF/60", note: "expected goals for", a: "homeXgf60", b: "awayXgf60", placeholder: ["2.85", "2.70"], step: "0.01", better: "high" },
+  { label: "xGA/60", note: "expected goals against", a: "homeXga60", b: "awayXga60", placeholder: ["2.55", "2.80"], step: "0.01", better: "low" },
+  { label: "GSAx/60", note: "goalie saves above expected", a: "homeGsax60", b: "awayGsax60", placeholder: ["0.15", "-0.05"], step: "0.01", better: "high" },
+  { label: "HDCF/60", note: "high-danger chances", a: "homeHdcf60", b: "awayHdcf60", placeholder: ["12.5", "11.8"], step: "0.1", better: "high" },
+  { label: "Power play %", a: "homePP", b: "awayPP", placeholder: ["22.5", "20.0"], step: "0.1", better: "high" },
+  { label: "Penalty kill %", a: "homePK", b: "awayPK", placeholder: ["80.5", "78.0"], step: "0.1", better: "high" },
+  { label: "Times shorthanded", note: "per game", a: "homeTimesShorthanded", b: "awayTimesShorthanded", placeholder: ["3.2", "3.0"], step: "0.1", better: "low" },
+];
+
 export default function HockeyEstimator({ stats, onChange }: Props) {
-  const InputWithTeamLabel = ({
-    name,
-    value,
-    placeholder,
-    teamName,
-    step = "0.01"
-  }: {
-    name: string;
-    value: string;
-    placeholder: string;
-    teamName?: string;
-    step?: string;
-  }) => (
-    <div style={{ position: 'relative' }}>
-      <input
-        name={name}
-        type="number"
-        step={step}
-        className="input-field"
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        style={teamName ? { paddingTop: '1.5rem' } : {}}
-      />
-      {teamName && (
-        <span className="team-name-label">
-          {teamName}
-        </span>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="stats-grid">
-      <h4 className="grid-header">Metric</h4>
-      <h4 className="grid-header">Home Team</h4>
-      <h4 className="grid-header">Away Team</h4>
-
-      <span>xGF/60 (Expected Goals For)</span>
-      <InputWithTeamLabel
-        name="homeXgf60"
-        value={stats.homeXgf60}
-        placeholder="2.85"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="awayXgf60"
-        value={stats.awayXgf60}
-        placeholder="2.70"
-        teamName={stats.teamBName}
-      />
-
-      <span>xGA/60 (Expected Goals Against)</span>
-      <InputWithTeamLabel
-        name="homeXga60"
-        value={stats.homeXga60}
-        placeholder="2.55"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="awayXga60"
-        value={stats.awayXga60}
-        placeholder="2.80"
-        teamName={stats.teamBName}
-      />
-
-      <span>GSAx/60 (Goalie Saves Above Exp.)</span>
-      <InputWithTeamLabel
-        name="homeGsax60"
-        value={stats.homeGsax60}
-        placeholder="0.15"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="awayGsax60"
-        value={stats.awayGsax60}
-        placeholder="-0.05"
-        teamName={stats.teamBName}
-      />
-
-      <span>HDCF/60 (High Danger Chances)</span>
-      <InputWithTeamLabel
-        name="homeHdcf60"
-        value={stats.homeHdcf60}
-        placeholder="12.5"
-        teamName={stats.teamAName}
-        step="0.1"
-      />
-      <InputWithTeamLabel
-        name="awayHdcf60"
-        value={stats.awayHdcf60}
-        placeholder="11.8"
-        teamName={stats.teamBName}
-        step="0.1"
-      />
-
-      <span>PP% (Power Play Percentage)</span>
-      <InputWithTeamLabel
-        name="homePP"
-        value={stats.homePP}
-        placeholder="22.5"
-        teamName={stats.teamAName}
-        step="0.1"
-      />
-      <InputWithTeamLabel
-        name="awayPP"
-        value={stats.awayPP}
-        placeholder="20.0"
-        teamName={stats.teamBName}
-        step="0.1"
-      />
-
-      <span>PK% (Penalty Kill Percentage)</span>
-      <InputWithTeamLabel
-        name="homePK"
-        value={stats.homePK}
-        placeholder="80.5"
-        teamName={stats.teamAName}
-        step="0.1"
-      />
-      <InputWithTeamLabel
-        name="awayPK"
-        value={stats.awayPK}
-        placeholder="78.0"
-        teamName={stats.teamBName}
-        step="0.1"
-      />
-
-      <span>Times Shorthanded/Game</span>
-      <InputWithTeamLabel
-        name="homeTimesShorthanded"
-        value={stats.homeTimesShorthanded}
-        placeholder="3.2"
-        teamName={stats.teamAName}
-        step="0.1"
-      />
-      <InputWithTeamLabel
-        name="awayTimesShorthanded"
-        value={stats.awayTimesShorthanded}
-        placeholder="3.0"
-        teamName={stats.teamBName}
-        step="0.1"
-      />
-    </div>
-  );
+  return <BoxScore rows={ROWS} values={stats} onChange={onChange} teamA={stats.teamAName} teamB={stats.teamBName} fallbackA="Home" fallbackB="Away" />;
 }

@@ -27,8 +27,8 @@ export const isWeb = Capacitor.getPlatform() === 'web';
 export async function configureStatusBar(): Promise<void> {
   if (!isNative) return;
   try {
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#050510' });
+    await StatusBar.setStyle({ style: Style.Light });
+    await StatusBar.setBackgroundColor({ color: '#7cc8f0' });
   } catch {
     // Status bar not available
   }

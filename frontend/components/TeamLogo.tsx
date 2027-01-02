@@ -3,12 +3,10 @@
  *
  * TeamLogo renders a known logo URL and falls back to a colored initials badge
  * when there is no URL or the image fails to load. AutoTeamLogo looks the team
- * up by name/abbreviation/id in the league's directory first. LeagueLogo shows
- * a league mark with an emoji fallback.
+ * up by name/abbreviation/id in the league's directory first.
  */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  LEAGUE_LOGOS,
   cdnLogoUrl,
   findTeam,
   logoFor,
@@ -30,10 +28,9 @@ export interface TeamLogoProps {
   abbr?: string | null;
   color?: string | null;
   size?: number;
-  style?: React.CSSProperties;
 }
 
-export function TeamLogo({ src, name, abbr, color, size = 28, style }: TeamLogoProps) {
+export function TeamLogo({ src, name, abbr, color, size = 28 }: TeamLogoProps) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
 
@@ -49,12 +46,8 @@ export function TeamLogo({ src, name, abbr, color, size = 28, style }: TeamLogoP
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        style={{
-          width: size, height: size, objectFit: 'contain', flexShrink: 0,
-          // Keeps very dark logos readable on the app's dark themes.
-          filter: 'drop-shadow(0 0 1px rgba(255,255,255,0.45))',
-          ...style,
-        }}
+        className="team-logo"
+        style={{ width: size, height: size }}
       />
     );
   }
@@ -62,17 +55,14 @@ export function TeamLogo({ src, name, abbr, color, size = 28, style }: TeamLogoP
   const label = initials(name, abbr);
   return (
     <span
-      aria-label={`${name}`}
+      role="img"
+      aria-label={name}
       title={name}
+      className="team-badge"
       style={{
-        width: size, height: size, borderRadius: '50%', flexShrink: 0,
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        background: color || 'var(--surface-2, rgba(255,255,255,0.12))',
-        border: '1px solid rgba(255,255,255,0.25)',
-        color: '#fff', fontWeight: 800, letterSpacing: '-0.02em',
-        fontSize: Math.max(8, Math.round(size * (label.length > 2 ? 0.3 : 0.38))),
-        lineHeight: 1,
-        ...style,
+        width: size, height: size,
+        borderColor: color || undefined,
+        fontSize: Math.max(8, Math.round(size * (label.length > 2 ? 0.34 : 0.42))),
       }}
     >
       {label}
@@ -90,10 +80,9 @@ export interface AutoTeamLogoProps {
   src?: string | null;
   color?: string | null;
   size?: number;
-  style?: React.CSSProperties;
 }
 
-export function AutoTeamLogo({ sport, name, abbr, id, src, color, size, style }: AutoTeamLogoProps) {
+export function AutoTeamLogo({ sport, name, abbr, id, src, color, size }: AutoTeamLogoProps) {
   const league = toLeague(sport);
   // College logos are keyed by ESPN id, so with an id we can skip the (large) directory.
   const idIsEnough = !!id && (league === 'CFB' || league === 'CBB');
@@ -105,38 +94,7 @@ export function AutoTeamLogo({ sport, name, abbr, id, src, color, size, style }:
     url = logoFor(team) || cdnLogoUrl(league, { abbr: team?.abbreviation || abbr, id: team?.id || id });
     teamColor = teamColor || team?.color || '';
   }
-  return <TeamLogo src={url} name={name} abbr={abbr} color={teamColor} size={size} style={style} />;
-}
-
-export function LeagueLogo({
-  sport,
-  fallback,
-  size = 20,
-}: {
-  sport: string;
-  fallback: React.ReactNode;
-  size?: number;
-}) {
-  const league = toLeague(sport);
-  const src = league ? LEAGUE_LOGOS[league] : undefined;
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return <span style={{ fontSize: size * 0.9, lineHeight: 1 }}>{fallback}</span>;
-  return (
-    <img
-      src={src}
-      alt=""
-      aria-hidden
-      width={size}
-      height={size}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      style={{
-        width: size, height: size, objectFit: 'contain', flexShrink: 0,
-        filter: 'drop-shadow(0 0 1px rgba(255,255,255,0.5))',
-      }}
-    />
-  );
+  return <TeamLogo src={url} name={name} abbr={abbr} color={teamColor} size={size} />;
 }
 
 export default TeamLogo;

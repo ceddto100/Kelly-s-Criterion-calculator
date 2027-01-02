@@ -8,13 +8,13 @@
  *      locally in the browser (utils/mediaStore.ts, IndexedDB). Files play
  *      inline and persist across reloads; they live on this device only.
  *
- * Audio (both hosted and uploaded) is presented with the signature
- * SwipeableAudioOrbs component — the glowing play/pause orb with left/right
- * toggle arrows. Video is shown with standard inline players.
+ * Audio plays in the SwipeableAudioOrbs player; video uses standard inline
+ * players.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MEDIA_LIBRARY, type LibraryItem } from '../config/mediaLibrary';
 import { SwipeableAudioOrbs } from './SwipeableAudioOrbs';
+import { Icon, Loading, StateMessage } from './ui';
 import {
   addMedia,
   deleteMedia,
@@ -52,60 +52,33 @@ function UploadedVideo({
   }, [item.id]);
 
   return (
-    <div className="media-card">
-      <div className="media-card-head">
-        <div className="media-card-title" title={item.name}>
-          <span aria-hidden="true">🎞️</span>
-          <span className="media-card-name">{item.name}</span>
-        </div>
-        {canDelete && (
-          <button
-            type="button"
-            className="media-delete"
-            aria-label={`Delete ${item.name}`}
-            onClick={() => onDelete(item.id)}
-          >
-            Remove
-          </button>
-        )}
-      </div>
-      {!url ? (
-        <div className="media-loading">Loading…</div>
-      ) : (
-        <video className="media-video" src={url} controls preload="metadata" />
-      )}
-      <div className="media-meta">
-        video · {formatBytes(item.size)} · added {new Date(item.addedAt).toLocaleDateString()}
-      </div>
-    </div>
+    <figure className="video">
+      {url ? <video src={url} controls preload="metadata" /> : <Loading label="Loading video…" rows={1} />}
+      <figcaption>
+        <strong>{item.name}</strong>
+        <small>{formatBytes(item.size)}, added {new Date(item.addedAt).toLocaleDateString()}</small>
+        {canDelete && <button type="button" className="link-btn link-danger" aria-label={`Delete ${item.name}`} onClick={() => onDelete(item.id)}><Icon name="trash" size={16} /> Remove</button>}
+      </figcaption>
+    </figure>
   );
 }
 
 function LibraryVideo({ item }: { item: LibraryItem }) {
   return (
-    <div className="media-card">
-      <div className="media-card-head">
-        <div className="media-card-title">
-          <span aria-hidden="true">{item.icon ?? '🎬'}</span>
-          <span className="media-card-name">{item.title}</span>
-        </div>
-      </div>
-      {item.description && <p className="media-desc">{item.description}</p>}
+    <figure className="video">
       {item.kind === 'youtube' ? (
-        <div className="media-video-wrap">
-          <iframe
-            className="media-embed"
-            src={`https://www.youtube.com/embed/${item.src}`}
-            title={item.title}
-            loading="lazy"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
+        <iframe
+          src={`https://www.youtube.com/embed/${item.src}`}
+          title={item.title}
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
       ) : (
-        <video className="media-video" src={item.src} controls preload="metadata" />
+        <video src={item.src} controls preload="metadata" />
       )}
-    </div>
+      <figcaption><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</figcaption>
+    </figure>
   );
 }
 
@@ -206,7 +179,7 @@ export function MediaPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
   // Orbs for the carousels.
   const libraryAudioOrbs = useMemo(
-    () => libraryAudio.map((a) => ({ audioSrc: a.src, label: a.title, icon: a.icon })),
+    () => libraryAudio.map((a) => ({ audioSrc: a.src, label: a.title })),
     [libraryAudio],
   );
   const readyAudioUploads = useMemo(
@@ -214,7 +187,7 @@ export function MediaPage({ isAdmin = false }: { isAdmin?: boolean }) {
     [audioUploads, audioUrls],
   );
   const uploadAudioOrbs = useMemo(
-    () => readyAudioUploads.map((a) => ({ audioSrc: audioUrls[a.id], label: a.name, icon: '🎵' })),
+    () => readyAudioUploads.map((a) => ({ audioSrc: audioUrls[a.id], label: a.name })),
     [readyAudioUploads, audioUrls],
   );
 
@@ -223,134 +196,50 @@ export function MediaPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const showUploadsSection = isAdmin || hasUploads;
 
   return (
-    <div className="panel">
-      <div className="media-header">
-        <div>
-          <h2 className="panel-title" style={{ marginBottom: '0.25rem' }}>Media</h2>
-          <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem' }}>
-            {isAdmin
-              ? 'Tap an orb to play. Upload your own clips below.'
-              : 'Tap an orb to play.'}
-          </p>
-        </div>
-      </div>
-
-      {/* ---------- Upload zone (admin only) ---------- */}
-      {isAdmin && supported ? (
-        <>
-          <div
-            className={`media-dropzone ${dragOver ? 'is-drag' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              handleFiles(e.dataTransfer.files);
-            }}
-            onClick={() => inputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
-          >
-            <div className="media-drop-icon" aria-hidden="true">⬆️</div>
-            <div className="media-drop-title">
-              {busy ? 'Uploading…' : 'Drag & drop, or tap to upload'}
-            </div>
-            <div className="media-drop-sub">Audio or video files · saved on this device</div>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="audio/*,video/*"
-              multiple
-              hidden
-              onChange={(e) => {
-                handleFiles(e.target.files);
-                e.target.value = '';
-              }}
-            />
-          </div>
-          {error && <div className="error-message" style={{ marginTop: '0.75rem' }}>⚠ {error}</div>}
-        </>
-      ) : isAdmin ? (
-        <div className="error-message">
-          This browser can’t store uploads locally. You can still play the Betgistics library below.
-        </div>
-      ) : null}
-
-      {/* ---------- Your uploads (admin, or anyone who already has local files) ---------- */}
-      {showUploadsSection && (
-        <>
-          <div className="media-section-title">
-            Your Uploads
-            {hasUploads && <span className="media-count">{uploads.length}</span>}
-          </div>
-
-          {loading ? (
-            <div className="media-loading">Loading your media…</div>
-          ) : !hasUploads ? (
-            <div className="empty-state" style={{ padding: '1.5rem 1rem' }}>
-              <h3>No uploads yet</h3>
-              <p>Upload an audio or video file to play it here.</p>
-            </div>
-          ) : (
-            <>
-              {uploadAudioOrbs.length > 0 && (
-                <>
-                  <div className="media-subhead">🎵 Audio</div>
-                  <SwipeableAudioOrbs
-                    orbs={uploadAudioOrbs}
-                    onDelete={isAdmin ? (i) => onDelete(readyAudioUploads[i].id) : undefined}
-                  />
-                </>
-              )}
-              {videoUploads.length > 0 && (
-                <>
-                  <div className="media-subhead">🎞️ Video</div>
-                  <div className="media-grid">
-                    {videoUploads.map((item) => (
-                      <UploadedVideo key={item.id} item={item} onDelete={onDelete} canDelete={isAdmin} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </>
-      )}
-
-      {/* ---------- Curated library ---------- */}
+    <div className="stack">
       {libraryAudioOrbs.length > 0 && (
-        <>
-          <div className="media-section-title">Betgistics Library</div>
-          <div className="media-subhead">🎧 Audio guides</div>
+        <section className="panel" aria-label="Audio guides">
+          <h2>Audio guides</h2>
           <SwipeableAudioOrbs orbs={libraryAudioOrbs} />
-        </>
+        </section>
       )}
 
       {libraryVideo.length > 0 && (
-        <>
-          <div className="media-subhead">🎬 Videos</div>
-          <div className="media-grid">
-            {libraryVideo.map((item) => (
-              <LibraryVideo key={item.id} item={item} />
-            ))}
-          </div>
-        </>
+        <section className="panel" aria-label="Videos">
+          <h2>Videos</h2>
+          <div className="videos">{libraryVideo.map((item) => <LibraryVideo key={item.id} item={item} />)}</div>
+        </section>
       )}
 
+      {/* Uploads: admin, or anyone who already has local files */}
       {showUploadsSection && (
-        <p className="media-privacy-note">
-          Uploaded files are stored privately in this browser on this device — they are not sent to a
-          server and are visible only to you.
-        </p>
+        <section className="panel" aria-label="Your uploads">
+          <div className="section-head"><h2>Your uploads</h2>{hasUploads && <span className="count">{uploads.length} {uploads.length === 1 ? 'file' : 'files'}</span>}</div>
+
+          {isAdmin && (supported ? (
+            <div
+              className={`dropzone ${dragOver ? 'is-drag' : ''}`}
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+            >
+              <p>Drop audio or video files here</p>
+              <button type="button" className="btn" disabled={busy} onClick={() => inputRef.current?.click()}><Icon name="upload" /> {busy ? 'Uploading…' : 'Choose files'}</button>
+              <input ref={inputRef} type="file" accept="audio/*,video/*" multiple hidden onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }} />
+            </div>
+          ) : (
+            <p className="alert" role="alert">This browser can't store uploads. The Betgistics library above still plays.</p>
+          ))}
+          {error && <p className="alert" role="alert">{error}</p>}
+
+          {loading ? <Loading label="Loading your media…" rows={2} />
+            : !hasUploads ? <StateMessage title="No uploads yet"><p>Add an audio or video file to play it here.</p></StateMessage>
+            : <>
+              {uploadAudioOrbs.length > 0 && <SwipeableAudioOrbs orbs={uploadAudioOrbs} onDelete={isAdmin ? (i) => onDelete(readyAudioUploads[i].id) : undefined} />}
+              {videoUploads.length > 0 && <div className="videos">{videoUploads.map((item) => <UploadedVideo key={item.id} item={item} onDelete={onDelete} canDelete={isAdmin} />)}</div>}
+            </>}
+          <p className="field-hint">Files stay in this browser on this device. They're never sent to a server.</p>
+        </section>
       )}
     </div>
   );

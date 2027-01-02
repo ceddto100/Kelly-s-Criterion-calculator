@@ -7,8 +7,11 @@
 import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { estimateFootballProbability, estimateBasketballProbability, NFL_CONSTANTS, NBA_CONSTANTS } from '../mcp-server/src/utils/calculations';
 const PredictionHub = lazy(() => import('./components/PredictionHub'));
-import './prediction-design.css';
-import './motion.css';
+import '@fontsource-variable/archivo/standard.css';
+import './design/tokens.css';
+import './design/base.css';
+import './design/shell.css';
+import './design/features.css';
 import { AnimatedNumber } from './components/AnimatedNumber';
 import ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
@@ -16,11 +19,6 @@ import { HelmetProvider } from 'react-helmet-async';
 /* === Native Bridge for Android (Capacitor) === */
 import {
   initializeNativeBridge,
-  isNative,
-  hapticLight,
-  hapticSuccess,
-  hapticError,
-  getNetworkStatus,
   onNetworkChange,
   onBackButton,
   showToast,
@@ -36,15 +34,13 @@ const WaltersEstimator = lazy(() => import("./forms/WaltersEstimator"));
 const DailyGamesView = lazy(() => import("./components/DailyGamesView"));
 const MediaPage = lazy(() => import("./components/MediaPage"));
 
-/* === NEW: Import Bet Logger components (eager for now, used in Kelly calc) === */
-import { LogBetButton, BetHistory, BetLoggerStyles } from './components/BetLogger';
-
-/* === Audio Orb Component === */
-import { AudioOrbStyles } from './components/AudioOrb';
+/* === Bet logging (eager: used in the Kelly calculator) === */
+import { LogBetButton, BetHistory } from './components/BetLogger';
 import { SwipeableAudioOrbs } from './components/SwipeableAudioOrbs';
+import { Bib, EdgeLane, Field, GoogleMark, Icon, LaneArt, Loading, Segmented, StateMessage } from './components/ui';
 
-/* === Navigation (desktop sidebar + mobile bottom nav) and New Pages === */
-import { SidebarNav, MobileNav, findDestination } from './components/AppNavigation';
+/* === Navigation (desktop top bar + phone tab bar) and pages === */
+import { TopNav, MobileNav, findDestination, DESTINATIONS } from './components/AppNavigation';
 import { AccountSettings } from './components/AccountSettings';
 import { PromoPage } from './components/PromoPage';
 import { StatsPage } from './components/StatsPage';
@@ -61,238 +57,18 @@ import { useHiddenSports, type ManagedSport } from './utils/sportVisibility';
 /* === Backend URL configuration === */
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
 
+/* Kits: each theme recolours the field and the bib. Keys are unchanged from the
+ * previous design so a saved choice still resolves. */
 const THEME_OPTIONS = [
-  {
-    key: 'midnight',
-    label: 'Midnight Neon',
-    description: 'Cyan + violet glow with the original look',
-    accent: '#8b5cf6',
-    preview: 'linear-gradient(135deg, #06b6d4, #3b82f6, #8b5cf6)',
-  },
-  {
-    key: 'deep-sea',
-    label: 'Deep Sea',
-    description: 'Ocean gradients with aqua orbs',
-    accent: '#0ea5e9',
-    preview: 'linear-gradient(135deg, #0ea5e9, #14b8a6, #22d3ee)',
-  },
-  {
-    key: 'crimson',
-    label: 'Crimson Pulse',
-    description: 'Rich magenta reds with neon glows',
-    accent: '#f43f5e',
-    preview: 'linear-gradient(135deg, #f43f5e, #fb7185, #e11d48)',
-  },
-  {
-    key: 'gamma',
-    label: 'Gamma Hulk',
-    description: 'Radioactive green with gamma energy',
-    accent: '#3ECF54',
-    preview: 'linear-gradient(135deg, #22c55e, #3ECF54, #84cc16)',
-  },
-  {
-    key: 'gold-mouth',
-    label: 'Gold Mouth',
-    description: 'Luxurious gold with amber shine',
-    accent: '#FFD700',
-    preview: 'linear-gradient(135deg, #DAA520, #FFD700, #FFA500)',
-  },
-  {
-    key: 'matrix',
-    label: 'Matrix Black',
-    description: 'Pure black with neon green glow',
-    accent: '#39ff14',
-    preview: 'linear-gradient(135deg, #00ff66, #39ff14, #aaff00)',
-  },
+  { key: 'midnight', label: 'Home', description: 'Open sky, yellow bib', field: '#7cc8f0', bib: '#ffd60a', paper: '#e9f1f5' },
+  { key: 'deep-sea', label: 'Away', description: 'Pool tile, tangerine bib', field: '#4fd0bd', bib: '#ffa23e', paper: '#e8f3f0' },
+  { key: 'crimson', label: 'Third', description: 'Clay court, lemon bib', field: '#ff8469', bib: '#ffe45c', paper: '#f6eeec' },
+  { key: 'gamma', label: 'Turf', description: 'Cut grass, yellow bib', field: '#74cf6b', bib: '#ffd60a', paper: '#ecf3ea' },
+  { key: 'gold-mouth', label: 'Keeper', description: 'Hi-vis yellow, sky bib', field: '#ffcc1f', bib: '#8fd6f7', paper: '#f4f3ec' },
+  { key: 'matrix', label: 'Floodlight', description: 'Night game: dark stands, green pitch', field: '#14553a', bib: '#ffd60a', paper: '#0e1512' },
 ] as const;
 
 type ThemeKey = typeof THEME_OPTIONS[number]['key'];
-
-/* ================= Component-scoped styles (shell styles live in index.css) ================= */
-const GlobalStyle = () => (
-  <style>{`
-    /* Active tab content region */
-    .active-tab-content {
-      scroll-margin-top: calc(var(--topbar-h) + 0.5rem);
-      display: grid;
-      gap: 1rem;
-    }
-
-    /* Documentation drop-down */
-    .doc-toggle {
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      justify-content: center;
-      width: 100%;
-      padding: 0.5rem 0.75rem;
-      border-radius: 12px;
-      transition: 0.2s ease;
-    }
-
-    .doc-toggle:hover {
-      color: var(--text-primary);
-      background: var(--surface-raised);
-    }
-
-    .doc-toggle:focus-visible {
-      outline: 2px solid var(--control-focus);
-      outline-offset: 2px;
-    }
-
-    .doc-chevron {
-      transition: transform 0.2s ease;
-    }
-
-    .doc-chevron.open {
-      transform: rotate(180deg);
-    }
-
-    .doc-hint {
-      margin: 0.5rem 0 0;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-    }
-
-    .doc-panel-wrapper {
-      transition: all 0.25s ease;
-      overflow: hidden;
-    }
-
-    .doc-panel-wrapper.closed {
-      max-height: 0;
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-    }
-
-    .doc-panel-wrapper.open {
-      max-height: 1600px;
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .doc-panel {
-      position: relative;
-    }
-
-    .doc-close {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background: var(--surface-raised);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-      border-radius: 10px;
-      padding: 0.4rem 0.75rem;
-      cursor: pointer;
-      font-weight: 700;
-      transition: 0.2s ease;
-    }
-
-    .doc-close:hover {
-      background: var(--surface-strong);
-      color: var(--text-primary);
-    }
-
-    /* Demo popover button & popover */
-    .demo-btn {
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-subtle);
-      background: var(--surface-raised);
-      color: var(--text-primary);
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
-      transition: 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .demo-btn:hover {
-      background: var(--surface-strong);
-      transform: translateY(-1px);
-    }
-
-    .demo-popover {
-      position: absolute;
-      margin-top: 10px;
-      width: min(420px, calc(100vw - 24px));
-      border-radius: 16px;
-      border: 1px solid var(--border-subtle);
-      background: var(--surface-card);
-      box-shadow: var(--shadow-pop);
-      padding: 10px;
-      display: none;
-      z-index: 9999;
-    }
-
-    .demo-popover.is-open {
-      display: block;
-    }
-
-    .demo-popover__header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 6px 10px;
-    }
-
-    .demo-popover__title {
-      font-size: 14px;
-      color: var(--text-primary);
-      font-weight: 600;
-      opacity: 0.9;
-    }
-
-    .demo-popover__close {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: var(--surface-raised);
-      color: var(--text-primary);
-      cursor: pointer;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: 0.2s ease;
-    }
-
-    .demo-popover__close:hover {
-      background: var(--surface-strong);
-    }
-
-    .demo-popover__video {
-      width: 100%;
-      aspect-ratio: 9 / 16;
-      border-radius: 14px;
-      overflow: hidden;
-      background: #000;
-    }
-
-    .demo-popover__video iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-
-    /* Bet Logger styles */
-    ${BetLoggerStyles}
-
-    /* Audio Orb styles */
-    ${AudioOrbStyles()}
-  `}</style>
-);
 
 /* =============================== App Constants ============================= */
 // Responsible-gambling notice shown in the shared footer on every view.
@@ -328,14 +104,7 @@ async function fetchFromApi(prompt: string, systemInstruction: string) {
   return response.json();
 }
 
-/* ======================== Probability engine (Normal) ====================== */
-function normCdf(x: number): number {
-  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
-  const sign = x < 0 ? -1 : 1, z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + p * z);
-  const y = 1 - (((((a5*t + a4)*t) + a3)*t + a2)*t + a1)*t*Math.exp(-z*z);
-  return 0.5 * (1 + sign * y);
-}
-
+/* ============================ Model input mapping ========================== */
 function statsForModel(stats: any) {
   const out: any = {};
   const aliases: Record<string,string> = {teamPointsFor:'teamPPG',opponentPointsFor:'opponentPPG',teamPointsAgainst:'teamAllowed',opponentPointsAgainst:'opponentAllowed',teamFgPct:'teamFGPct',opponentFgPct:'opponentFGPct'};
@@ -764,7 +533,7 @@ function ProbabilityEstimator({
   useEffect(() => {
     if (calculatedProb === null || !resultsRef.current) return;
     requestAnimationFrame(() => {
-      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }, [calculatedProb]);
 
@@ -1011,17 +780,24 @@ function ProbabilityEstimator({
 
   const hiddenSports = useHiddenSports();
 
+  const isHockey = activeSport === CONSTANTS.SPORTS.HOCKEY;
+  const isMlb = activeSport === CONSTANTS.SPORTS.MLB;
+  const nothingEntered = progress.stats === 0 && !progress.spread;
+
   return (
-    <div className="panel panel-strong">
-      <div className="tabs nested-tabs" role="tablist" aria-label="Sport selector">
-        {ESTIMATOR_SPORT_TABS.filter((t) => !hiddenSports.includes(t.league)).map((t) => (
-          <button key={t.key} className={`tab ${activeSport === t.key ? 'active' : ''}`}
-                  onClick={()=>setActiveSport(t.key)}>{t.label}</button>
-        ))}
+    <>
+      <div className="panel toolbar-panel">
+        <Segmented
+          label="Sport"
+          className="seg-fill"
+          value={activeSport}
+          onChange={setActiveSport}
+          options={ESTIMATOR_SPORT_TABS.filter((t) => !hiddenSports.includes(t.league)).map((t) => ({ value: t.key, label: <><Icon name={t.league} size={18} />{t.league}</>, title: t.label }))}
+        />
       </div>
 
-      {activeSport === CONSTANTS.SPORTS.MLB && (
-        <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading...</div>}>
+      {isMlb && (
+        <Suspense fallback={<div className="panel"><Loading label="Loading the MLB estimator…" rows={5} /></div>}>
           <MLBEstimator
             onUseInKelly={(p)=>{ setProbability(p.toFixed(2)); setActiveTab(CONSTANTS.TABS.KELLY); }}
             initialFields={mlbInitialFields}
@@ -1029,335 +805,144 @@ function ProbabilityEstimator({
         </Suspense>
       )}
 
-      {activeSport !== CONSTANTS.SPORTS.MLB && (<>
-      <div className="progress-container">
-        <div className={`progress-step ${progress.spread ? 'completed' : progress.stats === 0 ? 'active' : ''}`}>
-          {progress.spread ? '✓' : '1'} {activeSport === CONSTANTS.SPORTS.HOCKEY ? 'Total Goals Line' : 'Point Spread'}
-        </div>
-        <div className={`progress-step ${progress.allComplete ? 'completed' : progress.spread ? 'active' : ''}`}>
-          {progress.allComplete ? '✓' : progress.stats}/{progress.totalStats} Team Stats
-        </div>
-      </div>
+      {!isMlb && (
+        <div className="tool">
+          <div className="panel tool-main">
+            <div className="field-row">
+              {isHockey ? (
+                <Field label="Total goals line" htmlFor="totalGoalsLine" hint="The sportsbook's over/under, e.g. 5.5 or 6.">
+                  <input id="totalGoalsLine" type="number" name="totalGoalsLine" value={totalGoalsLine}
+                         onChange={(e)=>setTotalGoalsLine(e.target.value)} className="input num input-lg" placeholder="5.5" step="0.5" />
+                </Field>
+              ) : (
+                <Field label="Point spread for your team" htmlFor="pointSpread" hint="Negative means your team is favored: -6.5 needs a win by 7 or more.">
+                  <input id="pointSpread" type="number" name="pointSpread" value={pointSpread}
+                         onChange={(e)=>setPointSpread(e.target.value)} className="input num input-lg" placeholder="-6.5" step="0.5" />
+                </Field>
+              )}
+              {isHockey ? (
+                <Field label="Side">
+                  <Segmented label="Over or under" className="seg-fill" value={isOverBet ? 'over' : 'under'} onChange={(v) => setIsOverBet(v === 'over')}
+                    options={[{ value: 'over', label: 'Over' }, { value: 'under', label: 'Under' }]} />
+                </Field>
+              ) : (
+                <Field label="Your team plays" hint={`Home advantage is worth about ${NFL_CONSTANTS.homeFieldAdvantage} points in the NFL and ${NBA_CONSTANTS.homeCourtAdvantage} in the NBA.`}>
+                  <Segmented
+                    label="Venue"
+                    className="seg-fill"
+                    value={isTeamAHome === null ? 'neutral' : isTeamAHome ? 'home' : 'away'}
+                    onChange={(val) => setIsTeamAHome(val === 'neutral' ? null : val === 'home')}
+                    options={[{ value: 'home', label: 'Home' }, { value: 'neutral', label: 'Neutral' }, { value: 'away', label: 'Away' }]}
+                  />
+                </Field>
+              )}
+            </div>
 
-      {progress.stats === 0 && (activeSport === CONSTANTS.SPORTS.HOCKEY ? !totalGoalsLine : !pointSpread) && (
-        <div className="empty-state">
-          <h3>Get started</h3>
-          <p>Enter team stats and the {activeSport === CONSTANTS.SPORTS.HOCKEY ? 'total' : 'spread'}, or load an example.</p>
-          <button className="try-example-btn" onClick={loadExample}>
-            Load example
-          </button>
-        </div>
-      )}
+            <div className="section-head">
+              <h2>Season stats</h2>
+              <span className="count" role="status">{progress.stats} of {progress.totalStats} filled</span>
+            </div>
 
-      {activeSport === CONSTANTS.SPORTS.HOCKEY ? (
-        <div className="input-group">
-          <label htmlFor="totalGoalsLine">
-            Total Goals (Over/Under)
-            <span className="tooltip">
-              <span className="help-icon">?</span>
-              <span className="tooltiptext">The sportsbook's total, e.g. 5.5 or 6</span>
-            </span>
-          </label>
-          <input id="totalGoalsLine" type="number" name="totalGoalsLine" value={totalGoalsLine}
-                 onChange={(e)=>setTotalGoalsLine(e.target.value)} className="input-field" placeholder="e.g., 5.5 or 6" step="0.5" />
-        </div>
-      ) : (
-        <>
-          <div className="input-group">
-            <label htmlFor="pointSpread">
-              Point Spread (Your Team)
-              <span className="tooltip">
-                <span className="help-icon">?</span>
-                <span className="tooltiptext">Negative = your team is favored (-6.5 means win by 7+). Positive = underdog.</span>
-              </span>
-            </label>
-            <input id="pointSpread" type="number" name="pointSpread" value={pointSpread}
-                   onChange={(e)=>setPointSpread(e.target.value)} className="input-field" placeholder="e.g., -6.5 or 3" step="0.5" />
+            <Suspense fallback={<Loading label="Loading the form…" rows={5} />}>
+              {activeSport === CONSTANTS.SPORTS.FOOTBALL ? (
+                <FootballEstimator
+                  stats={footballStats}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setFootballStats({ ...footballStats, [e.target.name]: e.target.value })}
+                />
+              ) : activeSport === CONSTANTS.SPORTS.BASKETBALL ? (
+                <BasketballEstimator
+                  stats={basketballStats}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setBasketballStats({ ...basketballStats, teamOffRtg:'',teamDefRtg:'',opponentOffRtg:'',opponentDefRtg:'', [e.target.name]: e.target.value })}
+                />
+              ) : (
+                <HockeyEstimator
+                  stats={hockeyStats}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setHockeyStats({ ...hockeyStats, [e.target.name]: e.target.value })}
+                />
+              )}
+            </Suspense>
+
+            <div className="actions">
+              <button type="button" className="btn btn-grow" onClick={handleCalculate} disabled={!isFormValid || isCalculating}>
+                {isCalculating
+                  ? 'Calculating…'
+                  : (!authLoading && !isAuthenticated ? 'Sign in to calculate' : 'Calculate probability')}
+              </button>
+              {!isHockey && (
+                <button type="button" className="btn btn-quiet" onClick={handleSwap} title="See the other side"><Icon name="swap" /> Swap teams</button>
+              )}
+            </div>
+            {!isFormValid && (
+              <p role="status" className="field-hint">
+                {isHockey
+                  ? (totalGoalsLine === '' ? 'Enter the total to calculate.' : 'Fill in every stat to calculate.')
+                  : (pointSpread === '' ? 'Enter the point spread to calculate.' : 'Fill in every stat to calculate.')}
+              </p>
+            )}
+            {calcError && <p className="alert" role="alert">{calcError}</p>}
           </div>
 
-          <div className="input-group">
-            <label htmlFor="venue">
-              Venue
-              <span className="tooltip">
-                <span className="help-icon">?</span>
-                <span className="tooltiptext">{`Home advantage is worth ~${NFL_CONSTANTS.homeFieldAdvantage} pts in the NFL and ~${NBA_CONSTANTS.homeCourtAdvantage} in the NBA`}</span>
-              </span>
-            </label>
-            <select
-              id="venue"
-              className="input-field"
-              value={isTeamAHome === null ? 'neutral' : isTeamAHome ? 'home' : 'away'}
-          onChange={(e) => {
-            const val = e.target.value;
-            setIsTeamAHome(val === 'neutral' ? null : val === 'home');
-          }}
-        >
-          <option value="neutral">Neutral Site</option>
-          <option value="home">Your Team is Home</option>
-          <option value="away">Your Team is Away</option>
-            </select>
-          </div>
-        </>
-      )}
-
-      <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading...</div>}>
-        {activeSport === CONSTANTS.SPORTS.FOOTBALL ? (
-          <FootballEstimator
-            stats={footballStats}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setFootballStats({ ...footballStats, [e.target.name]: e.target.value })}
-          />
-        ) : activeSport === CONSTANTS.SPORTS.BASKETBALL ? (
-          <BasketballEstimator
-            stats={basketballStats}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setBasketballStats({ ...basketballStats, teamOffRtg:'',teamDefRtg:'',opponentOffRtg:'',opponentDefRtg:'', [e.target.name]: e.target.value })}
-          />
-        ) : (
-          <HockeyEstimator
-            stats={hockeyStats}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setHockeyStats({ ...hockeyStats, [e.target.name]: e.target.value })}
-          />
-        )}
-      </Suspense>
-
-      {/* Over/Under Toggle for NHL */}
-      {activeSport === CONSTANTS.SPORTS.HOCKEY && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '1rem',
-          marginBottom: '1rem'
-        }}>
-          <button
-            type="button"
-            onClick={() => setIsOverBet(true)}
-            style={{
-              flex: '1',
-              maxWidth: '140px',
-              padding: '0.85rem 1.5rem',
-              fontSize: '1rem',
-              fontWeight: 700,
-              borderRadius: '12px',
-              cursor: 'pointer',
-              transition: 'all 0.25s ease',
-              border: 'none',
-              background: isOverBet
-                ? 'var(--accent-gradient)'
-                : 'var(--glass-surface)',
-              color: 'var(--text-primary)',
-              boxShadow: isOverBet
-                ? '0 8px 24px rgba(59, 130, 246, 0.35)'
-                : 'none'
-            }}
-          >
-            OVER
-          </button>
-          <span style={{
-            color: 'var(--text-secondary)',
-            fontWeight: 600,
-            fontSize: '0.95rem'
-          }}>
-            OR
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsOverBet(false)}
-            style={{
-              flex: '1',
-              maxWidth: '140px',
-              padding: '0.85rem 1.5rem',
-              fontSize: '1rem',
-              fontWeight: 700,
-              borderRadius: '12px',
-              cursor: 'pointer',
-              transition: 'all 0.25s ease',
-              border: 'none',
-              background: !isOverBet
-                ? 'var(--accent-gradient)'
-                : 'var(--glass-surface)',
-              color: 'var(--text-primary)',
-              boxShadow: !isOverBet
-                ? '0 8px 24px rgba(59, 130, 246, 0.35)'
-                : 'none'
-            }}
-          >
-            UNDER
-          </button>
-        </div>
-      )}
-
-      {!isFormValid && (
-        <p role="status" style={{color:'var(--text-secondary)', fontSize:'.85rem', margin:'0 0 .75rem'}}>
-          {activeSport === CONSTANTS.SPORTS.HOCKEY
-            ? (totalGoalsLine === '' ? 'Enter the total to calculate.' : 'Fill in every stat to calculate.')
-            : (pointSpread === '' ? 'Enter the point spread to calculate.' : 'Fill in every stat to calculate.')}
-        </p>
-      )}
-
-      <div style={{display:'flex', gap:'.75rem', flexWrap:'wrap'}}>
-        <button className="btn-primary" onClick={handleCalculate} disabled={!isFormValid || isCalculating} style={{flex:'1'}}>
-          {isCalculating
-            ? 'Calculating…'
-            : (!authLoading && !isAuthenticated ? 'Sign in to calculate' : 'Calculate probability')}
-        </button>
-        {activeSport !== CONSTANTS.SPORTS.HOCKEY && (
-          <button
-            className="btn-secondary"
-            onClick={handleSwap}
-            style={{flex:'0 0 auto', minWidth:'150px'}}
-            title="See the other side"
-          >
-            ⇄ Swap teams
-          </button>
-        )}
-      </div>
-
-      {calcError && (
-        <div className="error-message" role="alert">⚠ {calcError}</div>
-      )}
-
-      {calculatedProb !== null && (
-        <div ref={resultsRef} className="results" role="status" aria-live="polite">
-          <p>{activeSport === CONSTANTS.SPORTS.HOCKEY ? `${isOverBet ? 'Over' : 'Under'} probability` : `Cover probability${pointSpread !== '' ? ` at ${Number(pointSpread) > 0 ? '+' : ''}${pointSpread}` : ''}`}</p>
-          <h2 className="results-team" style={{margin:'0.25rem 0 0.35rem'}}>{selectedTeamName}</h2>
-          {activeSport === CONSTANTS.SPORTS.HOCKEY && totalGoalsLine !== '' && (
-            <div style={{fontWeight:800, letterSpacing:'.05em', color: isOverBet ? '#38bdf8' : '#a78bfa', marginBottom:'.35rem'}}>
-              {isOverBet ? 'OVER' : 'UNDER'} {totalGoalsLine} goals
-            </div>
-          )}
-          <div className="matchup-result-stats">
-            <div className="matchup-result-value">
-              <AnimatedNumber value={calculatedProb} format={(n) => `${n.toFixed(2)}%`} />
-            </div>
-            {formattedPredictedSpread !== null && (
-              <div className="matchup-result-margin">
-                {activeSport === CONSTANTS.SPORTS.HOCKEY
-                  ? `Projected total: ${expectedDiff?.toFixed(2)} goals`
-                  : `Projected spread: ${formattedPredictedSpread} pts`}
+          <div className="panel tool-side">
+            {calculatedProb === null ? (
+              isCalculating ? <Loading label="Running the model…" rows={4} /> : (
+                <StateMessage
+                  title={nothingEntered ? 'No game loaded' : isFormValid ? 'Ready to price' : 'Almost there'}
+                  action={nothingEntered && <>
+                    <button type="button" className="btn" onClick={() => setActiveTab(CONSTANTS.TABS.DAILY_GAMES)}>Pick from today's games</button>
+                    <button type="button" className="btn btn-quiet" onClick={loadExample}>Load example</button>
+                  </>}
+                >
+                  <p>{nothingEntered
+                    ? `Tap a game on today's slate to fill everything in, or enter the ${isHockey ? 'total' : 'spread'} and both teams' stats by hand.`
+                    : 'The probability, the edge against a standard -110 price and the model\'s confidence show up here.'}</p>
+                </StateMessage>
+              )
+            ) : (
+              <div ref={resultsRef} className="result" role="status" aria-live="polite">
+                <h2>{selectedTeamName}</h2>
+                <Bib
+                  muted={decision?.recommendation !== 'bet'}
+                  label={isHockey ? `Chance the total goes ${isOverBet ? 'over' : 'under'} ${totalGoalsLine}` : `Chance to cover${pointSpread !== '' ? ` ${Number(pointSpread) > 0 ? '+' : ''}${pointSpread}` : ''}`}
+                  value={<AnimatedNumber value={calculatedProb} format={(n) => `${n.toFixed(2)}%`} />}
+                  note={formattedPredictedSpread !== null && (isHockey
+                    ? `Projected total ${expectedDiff?.toFixed(2)} goals`
+                    : `Projected spread ${formattedPredictedSpread} pts`)}
+                />
+                {decision && (
+                  <Suspense fallback={null}>
+                    <DecisionPanel decision={decision} riskFactors={decisionRiskFactors} />
+                  </Suspense>
+                )}
+                <button type="button" className="btn btn-block" onClick={()=>handleApplyAndSwitch(calculatedProb!)}>
+                  Use in Kelly Calculator <Icon name="arrow" />
+                </button>
               </div>
             )}
           </div>
-          {decision && (
-            <Suspense fallback={null}>
-              <DecisionPanel decision={decision} riskFactors={decisionRiskFactors} />
-            </Suspense>
-          )}
-          <div style={{marginTop:'.6rem'}}>
-            <button className="btn-primary" onClick={()=>handleApplyAndSwitch(calculatedProb!)}>
-              Use in Kelly Calculator →
-            </button>
-          </div>
         </div>
       )}
-      </>)}
 
       {showFreeCalcModal && (
-        <div className="free-calc-overlay" style={styles.freeCalcOverlay} role="dialog" aria-live="polite">
-          <div style={styles.freeCalcModal} tabIndex={-1} ref={modalRef}>
-            <div style={styles.freeCalcBadge}>Free plan</div>
-            <h3 style={styles.freeCalcTitle}>{freeCalculationsLeft ?? 0} free calculations left this month</h3>
-            <p style={styles.freeCalcDescription}>
-              Core Access gives you unlimited calculations.
-            </p>
-            <div style={styles.freeCalcActions}>
-              <button
-                type="button"
-                onClick={() => setShowFreeCalcModal(false)}
-                style={styles.freeCalcGhostButton}
-              >
-                Continue free
+        <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="free-calc-title">
+          <div className="modal modal-small" tabIndex={-1} ref={modalRef}>
+            <Bib label="Free plan" value={freeCalculationsLeft ?? 0} note="free calculations left this month" />
+            <h2 id="free-calc-title">Want unlimited?</h2>
+            <p>Core Access gives you unlimited calculations.</p>
+            <div className="actions">
+              <button type="button" className="btn btn-grow" onClick={handleUpgrade} disabled={isUpgradeLoading}>
+                {isUpgradeLoading ? 'Redirecting…' : 'Upgrade to Core Access'}
               </button>
-              <button
-                type="button"
-                onClick={handleUpgrade}
-                style={styles.freeCalcPrimaryButton}
-                disabled={isUpgradeLoading}
-              >
-                {isUpgradeLoading ? 'Redirecting...' : 'Upgrade to Core Access'}
-              </button>
+              <button type="button" className="btn btn-quiet" onClick={() => setShowFreeCalcModal(false)}>Continue free</button>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
-
-const styles: { [key: string]: React.CSSProperties } = {
-  freeCalcOverlay: {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(5, 5, 16, 0.82)',
-    backdropFilter: 'blur(6px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '24px',
-    zIndex: 9999,
-  },
-  freeCalcModal: {
-    maxWidth: '420px',
-    width: '100%',
-    background: 'linear-gradient(160deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95))',
-    borderRadius: '24px',
-    padding: '28px',
-    border: '1px solid rgba(148, 163, 184, 0.2)',
-    boxShadow: '0 25px 60px rgba(0, 0, 0, 0.55)',
-    textAlign: 'center',
-  },
-  freeCalcBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '6px 12px',
-    borderRadius: '999px',
-    background: 'rgba(59, 130, 246, 0.2)',
-    color: '#bfdbfe',
-    fontWeight: 600,
-    fontSize: '0.8rem',
-    letterSpacing: '0.02em',
-    marginBottom: '16px',
-  },
-  freeCalcTitle: {
-    color: '#f8fafc',
-    fontSize: '1.4rem',
-    margin: '0 0 12px',
-  },
-  freeCalcDescription: {
-    color: 'rgba(226, 232, 240, 0.8)',
-    fontSize: '0.95rem',
-    marginBottom: '22px',
-    lineHeight: 1.5,
-  },
-  freeCalcActions: {
-    display: 'flex',
-    gap: '12px',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-  },
-  freeCalcGhostButton: {
-    padding: '10px 18px',
-    borderRadius: '12px',
-    border: '1px solid rgba(148, 163, 184, 0.4)',
-    background: 'transparent',
-    color: '#e2e8f0',
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  freeCalcPrimaryButton: {
-    padding: '10px 18px',
-    borderRadius: '12px',
-    border: 'none',
-    background: 'linear-gradient(135deg, #38bdf8, #6366f1)',
-    color: '#fff',
-    fontWeight: 700,
-    cursor: 'pointer',
-    boxShadow: '0 12px 30px rgba(59, 130, 246, 0.45)',
-  },
-};
 
 /* ============================== Kelly Calculator =========================== */
 const calculateImpliedProbability = (americanOdds: string): number | null => {
@@ -1381,6 +966,7 @@ function KellyCalculator({
   matchupData,
   estimationData,
   onLoginRequired,
+  onPickGame,
   bankrollRefreshTrigger
 }: {
   probability: string;
@@ -1389,11 +975,13 @@ function KellyCalculator({
   matchupData: MatchupData | null;
   estimationData: EstimationData | null;
   onLoginRequired: () => void;
+  onPickGame: () => void;
   bankrollRefreshTrigger?: number;
 }) {
   const [bankroll, setBankroll] = useState(DEFAULT_BANKROLL);
   const [savedBankroll, setSavedBankroll] = useState(DEFAULT_BANKROLL); // Track saved value
   const [isSavingBankroll, setIsSavingBankroll] = useState(false);
+  const [bankrollNotice, setBankrollNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [odds, setOdds] = useState(() => {
     try { return localStorage.getItem('kelly-odds') ?? '-110'; } catch { return '-110'; }
   });
@@ -1474,19 +1062,17 @@ function KellyCalculator({
     };
   }, [bankroll, odds, probability, fraction]);
 
-  const { impliedProb, edge, edgeColor } = useMemo(() => {
+  const { impliedProb, edge } = useMemo(() => {
     const implied = calculateImpliedProbability(odds);
     const userProb = parseFloat(probability);
 
-    if (!implied || isNaN(userProb)) return { impliedProb: null, edge: null, edgeColor: 'grey' };
+    if (!implied || isNaN(userProb)) return { impliedProb: null, edge: null };
 
     const currentEdge = userProb - implied;
-    const color = currentEdge > 0 ? '#10b981' : '#ef4444';
 
     return {
       impliedProb: implied,
-      edge: currentEdge,
-      edgeColor: color
+      edge: currentEdge
     };
   }, [odds, probability]);
 
@@ -1500,6 +1086,7 @@ function KellyCalculator({
   }, [stake, hasValue, bankroll, odds, probability]);
 
   const handleBankrollChange = (value: string) => {
+    setBankrollNotice(null);
     setBankroll(value);
   };
 
@@ -1571,30 +1158,16 @@ function KellyCalculator({
     setProbability(item.probability);
   };
 
-  const getValidationClass = (isValid: boolean|null) => {
-    if (isValid === null) return '';
-    return isValid ? 'valid' : 'invalid';
-  };
-
   // Save bankroll to backend when user clicks Save button
   const handleSaveBankroll = async () => {
-    if (!isAuthenticated) {
-      alert('Sign in to save your bankroll.');
-      return;
-    }
-
     const numBankroll = parseFloat(bankroll);
     if (isNaN(numBankroll) || numBankroll < 0) {
-      alert('Enter a bankroll above $0.');
-      return;
-    }
-
-    // Confirm save
-    if (!confirm(`Save bankroll as $${numBankroll.toFixed(2)}?`)) {
+      setBankrollNotice({ ok: false, text: 'Enter a bankroll above $0.' });
       return;
     }
 
     setIsSavingBankroll(true);
+    setBankrollNotice(null);
     try {
       const response = await fetch(`${BACKEND_URL}/auth/bankroll`, {
         method: 'PATCH',
@@ -1605,13 +1178,13 @@ function KellyCalculator({
 
       if (response.ok) {
         setSavedBankroll(bankroll); // Update saved value
-        alert('Bankroll saved.');
+        setBankrollNotice({ ok: true, text: `Bankroll saved as ${formatCurrency(numBankroll)}.` });
       } else {
-        alert("Couldn't save your bankroll. Try again.");
+        setBankrollNotice({ ok: false, text: "Couldn't save your bankroll. Try again." });
       }
     } catch (error) {
       console.error('Failed to save bankroll:', error);
-      alert("Couldn't save your bankroll. Try again.");
+      setBankrollNotice({ ok: false, text: "Couldn't save your bankroll. Try again." });
     } finally {
       setIsSavingBankroll(false);
     }
@@ -1620,249 +1193,145 @@ function KellyCalculator({
   // Check if we have complete data for bet logging
   const canLogBet = hasValue && matchupData && estimationData;
 
+  const pick = matchupData && estimationData ? describePick(matchupData, estimationData) : null;
+
   return (
-    <div className="tool-layout">
-      <div className="panel">
-      <h2 className="panel-title">Bet inputs</h2>
-      <div className="input-group">
-        <label htmlFor="bankroll">
-          Bankroll
-          <span className="tooltip">
-            <span className="help-icon">?</span>
-            <span className="tooltiptext">Money set aside for betting</span>
-          </span>
-        </label>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
-          <input
-            id="bankroll"
-            type="text"
-            className={`input-field ${getValidationClass(validation.bankroll)}`}
-            value={bankroll}
-            onChange={(e)=>handleBankrollChange(e.target.value)}
-            placeholder="e.g., 1000"
-            style={{ flex: 1 }}
-            inputMode="decimal"
-          />
-          {isAuthenticated && hasBankrollChanged && (
-            <button
-              onClick={handleSaveBankroll}
-              disabled={isSavingBankroll || validation.bankroll === false}
-              className="save-bankroll-btn"
-              style={{
-                padding: '0.5rem 1rem',
-                background: 'var(--accent)',
-                color: 'white',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: isSavingBankroll ? 'not-allowed' : 'pointer',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                whiteSpace: 'nowrap',
-                opacity: validation.bankroll === false ? 0.5 : 1
-              }}
-            >
-              {isSavingBankroll ? 'Saving...' : 'Save'}
-            </button>
-          )}
-        </div>
-        {validation.bankroll === false && <div className="error-message">⚠ Bankroll must be positive</div>}
-        {!isAuthenticated && (
-          <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Sign in to save your bankroll.
+    <div className="tool kelly">
+      <div className="panel tool-side kelly-result" aria-live="polite">
+        {pick ? (
+          <div className="ticket" aria-label="Bet being sized">
+            <span className="ticket-sport"><Icon name={betSportLabel(matchupData!.sport)} size={18} />{betSportLabel(matchupData!.sport)}</span>
+            <strong>{pick}</strong>
+            <span>{describeMatchup(matchupData!)}</span>
           </div>
+        ) : (
+          <div className="ticket ticket-empty" aria-label="No game selected">
+            <strong>No game attached</strong>
+            <span>You can size any bet by hand. To log it, start from a game.</span>
+            <button type="button" className="link-btn" onClick={onPickGame}>Pick a game <Icon name="arrow" size={16} /></button>
+          </div>
+        )}
+
+        {hasValue ? (
+          <Bib
+            className="bib-big"
+            label="Stake"
+            value={<AnimatedNumber value={stake} format={formatCurrency} />}
+            note={`${stakePercentage.toFixed(2)}% of bankroll`}
+          />
+        ) : (
+          <Bib
+            muted
+            className="bib-big"
+            label="Stake"
+            value="$0"
+            note={validation.bankroll && validation.odds && validation.probability ? 'No edge at these odds. Pass.' : 'Fill in bankroll, odds and probability.'}
+          />
+        )}
+
+        {impliedProb !== null && edge !== null && (
+          <div className="edge-read">
+            <div className="edge-read-head"><span>Your edge</span><b className={`num ${edge > 0 ? 'pos' : 'neg'}`}>{edge > 0 ? '+' : ''}{edge.toFixed(1)}%</b></div>
+            <EdgeLane model={parseFloat(probability)} market={impliedProb} modelLabel="You" marketLabel="Odds imply" />
+          </div>
+        )}
+
+        {canLogBet && (
+          <LogBetButton
+            sport={matchupData!.sport}
+            teamA={matchupData!.teamA}
+            teamB={matchupData!.teamB}
+            venue={matchupData!.venue}
+            pointSpread={estimationData!.pointSpread}
+            betType={estimationData!.betType}
+            totalSide={estimationData!.totalSide}
+            calculatedProbability={estimationData!.calculatedProbability}
+            expectedMargin={estimationData!.expectedMargin}
+            impliedProbability={impliedProb || undefined}
+            edge={edge || undefined}
+            bankroll={parseFloat(bankroll)}
+            americanOdds={parseFloat(odds)}
+            kellyFraction={parseFloat(fraction)}
+            recommendedStake={stake}
+            stakePercentage={stakePercentage}
+            isAuthenticated={isAuthenticated}
+            onLoginRequired={onLoginRequired}
+            onBankrollUpdate={fetchBankroll}
+          />
+        )}
+        {!canLogBet && hasValue && !isAuthenticated && (
+          <button type="button" className="btn btn-block" onClick={onLoginRequired}><Icon name="lock" /> Sign in to log bets</button>
         )}
       </div>
 
-      <div className="input-group">
-        <label htmlFor="odds">
-          American Odds
-          <span className="tooltip">
-            <span className="help-icon">?</span>
-            <span className="tooltiptext">Negative = favorite (e.g., -110), Positive = underdog (e.g., +150)</span>
-          </span>
-        </label>
-        <input
-          id="odds"
-          type="number"
-          className={`input-field ${getValidationClass(validation.odds)}`}
-          value={odds}
-          onChange={(e)=>setOdds(e.target.value)}
-          placeholder="e.g., -110 or 150"
-        />
-        {validation.odds === false && <div className="error-message">⚠ Use -100 or lower, or +100 or higher</div>}
-      </div>
-
-      <div className="input-group">
-        <label htmlFor="probability">
-          Win Probability (%)
-          <span className="tooltip">
-            <span className="help-icon">?</span>
-            <span className="tooltiptext">Your estimated chance this bet wins</span>
-          </span>
-        </label>
-        <div className="slider-group">
-          <input
-            id="probability"
-            type="number"
-            className={`input-field ${getValidationClass(validation.probability)}`}
-            value={probability}
-            onChange={(e)=>setProbability(e.target.value)}
-            min="0"
-            max="100"
-            step="0.1"
-          />
-          <input type="range" min="0" max="100" value={probability} step="0.1" className="slider" onChange={(e)=>setProbability(e.target.value)} />
-        </div>
-        {validation.probability === false && <div className="error-message">⚠ Probability must be between 0 and 100</div>}
-      </div>
-
-      <div className="input-group">
-        <label htmlFor="fraction">
-          Kelly Fraction
-          <span className="tooltip">
-            <span className="help-icon">?</span>
-            <span className="tooltiptext">Bet a fraction of full Kelly. Half Kelly cuts swings a lot for a small cost in growth.</span>
-          </span>
-        </label>
-        <select id="fraction" className="input-field" value={fraction} onChange={(e)=>setFraction(e.target.value)}>
-          <option value="1">Full Kelly (1x)</option>
-          <option value="0.5">Half Kelly (0.5x)</option>
-          <option value="0.25">Quarter Kelly (0.25x)</option>
-        </select>
-      </div>
-
-      </div>
-
-      <div className="tool-aside">
-      <div className="panel">
-      {matchupData && estimationData ? (
-        <div className="kelly-bet-card" aria-label="Bet being sized">
-          <span className="kelly-bet-label">Your bet · {betSportLabel(matchupData.sport)}</span>
-          <strong className="kelly-bet-pick">{describePick(matchupData, estimationData)}</strong>
-          <span className="kelly-bet-matchup">{describeMatchup(matchupData)}</span>
-          <span className="kelly-bet-meta">{Number(odds) > 0 ? `+${odds}` : odds} · {probability}% model win chance</span>
-        </div>
-      ) : (
-        <div className="kelly-bet-card kelly-bet-card--empty" aria-label="No game selected">
-          <span className="kelly-bet-label">Your bet</span>
-          <strong className="kelly-bet-pick">No game selected</strong>
-          <span className="kelly-bet-matchup">Pick a game in Today's Games or the Estimator, then tap “Use in Kelly Calculator.”</span>
-        </div>
-      )}
-      {hasValue ? (
-        <div className="results">
-          <p>Recommended stake{matchupData && estimationData ? ` on ${describePick(matchupData, estimationData)}` : ''}</p>
-          <h2><AnimatedNumber value={stake} format={formatCurrency} /></h2>
-          <div className="results-details">
-            <span>{stakePercentage.toFixed(2)}% of bankroll</span>
-          </div>
-
-          {/* NEW: Log Bet Button */}
-          {canLogBet && (
-            <LogBetButton
-              sport={matchupData!.sport}
-              teamA={matchupData!.teamA}
-              teamB={matchupData!.teamB}
-              venue={matchupData!.venue}
-              pointSpread={estimationData!.pointSpread}
-              betType={estimationData!.betType}
-              totalSide={estimationData!.totalSide}
-              calculatedProbability={estimationData!.calculatedProbability}
-              expectedMargin={estimationData!.expectedMargin}
-              impliedProbability={impliedProb || undefined}
-              edge={edge || undefined}
-              bankroll={parseFloat(bankroll)}
-              americanOdds={parseFloat(odds)}
-              kellyFraction={parseFloat(fraction)}
-              recommendedStake={stake}
-              stakePercentage={stakePercentage}
-              isAuthenticated={isAuthenticated}
-              onLoginRequired={onLoginRequired}
-              onBankrollUpdate={fetchBankroll}
-            />
-          )}
-
-          {/* Show sign-in prompt if no matchup data or not authenticated */}
-          {!canLogBet && hasValue && (
-            <div style={{ marginTop: '1rem', padding: '.75rem', background: 'rgba(99,102,241,.1)', borderRadius: '.5rem', textAlign: 'center' }}>
-              {!isAuthenticated ? (
-                <button className="log-bet-btn" style={{ opacity: 0.8 }} onClick={onLoginRequired}>
-                  🔒 Sign in to log bets
-                </button>
-              ) : (
-                <p style={{ color: 'var(--text-muted)', fontSize: '.9rem', margin: 0, textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>
-                  Pick a game to log this bet
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="results no-value"><h2>No edge at these odds</h2></div>
-      )}
-
-      {impliedProb !== null && edge !== null && (
-        <div style={{
-          marginTop: '1rem',
-          padding: '.75rem',
-          borderRadius: '.6rem',
-          background: 'rgba(15, 23, 42, 0.6)',
-          border: '1px solid rgba(148, 163, 184, 0.2)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '0.9rem'
-        }}>
-          <div>
-            <span style={{color: 'var(--text-muted)', display:'block', fontSize:'.75rem'}}>Implied win %</span>
-            <strong>{impliedProb.toFixed(1)}%</strong>
-          </div>
-          <div style={{textAlign: 'right'}}>
-            <span style={{color: 'var(--text-muted)', display:'block', fontSize:'.75rem'}}>Your edge</span>
-            <strong style={{color: edgeColor}}>
-              {edge > 0 ? '+' : ''}{edge.toFixed(1)}%
-            </strong>
-          </div>
-        </div>
-      )}
-
-      <div className="analyst-insight">
-        <h3 style={{marginTop:0}}>Analyst's insight</h3>
-        {isGenerating && (
-          <p style={{display:'flex', alignItems:'center'}}>
-            <span className="loading-spinner"></span>
-            Analyzing…
-          </p>
-        )}
-        {!isGenerating && explanation && <p>{explanation}</p>}
-      </div>
-
-      {history.length > 0 && (
-        <div className="history-panel">
-          <h3 style={{marginTop:0, marginBottom:'.75rem', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-            <span>Recent calculations</span>
-            <button
-              className="btn-secondary"
-              style={{width:'auto', padding:'.3rem .6rem', fontSize:'.8rem'}}
-              onClick={() => setShowHistory(!showHistory)}
+      <div className="tool-main stack">
+        <div className="panel">
+          <div className="field-row">
+            <Field
+              label="Bankroll"
+              htmlFor="bankroll"
+              error={validation.bankroll === false ? 'Bankroll must be positive.' : bankrollNotice && !bankrollNotice.ok ? bankrollNotice.text : undefined}
+              hint={bankrollNotice?.ok ? <span role="status">{bankrollNotice.text}</span> : !isAuthenticated ? 'Sign in to save your bankroll.' : 'Money set aside for betting.'}
             >
-              {showHistory ? 'Hide' : 'Show'}
-            </button>
-          </h3>
-          {showHistory && history.map((item, i) => (
-            <div key={item.timestamp} className="history-item" onClick={() => loadHistoryItem(item)}>
-              <div>
-                <strong>{formatCurrency(item.stake)}</strong>
-                <div style={{fontSize:'.75rem', color:'var(--text-muted)'}}>
-                  Bankroll: {formatCurrency(item.bankroll)} | Odds: {item.odds} | Prob: {item.probability}%
-                </div>
+              <div className="input-with-action">
+                <input id="bankroll" type="text" inputMode="decimal" className="input num input-lg" aria-invalid={validation.bankroll === false}
+                  value={bankroll} onChange={(e)=>handleBankrollChange(e.target.value)} placeholder="1000" />
+                {isAuthenticated && hasBankrollChanged && (
+                  <button type="button" className="btn" onClick={handleSaveBankroll} disabled={isSavingBankroll || validation.bankroll === false}>
+                    {isSavingBankroll ? 'Saving…' : 'Save'}
+                  </button>
+                )}
               </div>
-              <span style={{fontSize:'.75rem', color:'var(--text-muted)'}}>Load</span>
+            </Field>
+
+            <Field label="American odds" htmlFor="odds" error={validation.odds === false ? 'Use -100 or lower, or +100 or higher.' : undefined} hint="Favorites are negative (-110), underdogs positive (+150).">
+              <input id="odds" type="number" className="input num input-lg" aria-invalid={validation.odds === false}
+                value={odds} onChange={(e)=>setOdds(e.target.value)} placeholder="-110" />
+            </Field>
+          </div>
+
+          <Field label="Win probability" htmlFor="probability" error={validation.probability === false ? 'Probability must be between 0 and 100.' : undefined} hint="Your estimated chance this bet wins.">
+            <div className="prob-input">
+              <span className="input-suffix"><input id="probability" type="number" className="input num input-lg" aria-invalid={validation.probability === false}
+                value={probability} onChange={(e)=>setProbability(e.target.value)} min="0" max="100" step="0.1" /><i aria-hidden="true">%</i></span>
+              <input type="range" aria-label="Win probability slider" min="0" max="100" value={probability} step="0.1" className="range" style={{ ['--at' as any]: `${Math.max(0, Math.min(100, parseFloat(probability) || 0))}%` }} onChange={(e)=>setProbability(e.target.value)} />
             </div>
-          ))}
+          </Field>
+
+          <Field label="Kelly fraction" hint="Half Kelly cuts the swings a lot for a small cost in growth.">
+            <Segmented label="Kelly fraction" className="seg-fill" value={fraction} onChange={setFraction}
+              options={[{ value: '1', label: 'Full' }, { value: '0.5', label: 'Half' }, { value: '0.25', label: 'Quarter' }]} />
+          </Field>
         </div>
-      )}
-      </div>
+
+        <div className="panel insight">
+          <h2>Analyst's insight</h2>
+          {isGenerating ? <Loading label="Reading the numbers…" rows={2} /> : explanation ? <p>{explanation}</p> : <p className="muted">Enter a probability to get a short read on this bet.</p>}
+        </div>
+
+        {history.length > 0 && (
+          <div className="panel">
+            <div className="section-head">
+              <h2>Recent calculations</h2>
+              <button type="button" className="btn btn-quiet btn-sm" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>
+                {showHistory ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            {showHistory && (
+              <ul className="rows">
+                {history.map((item) => (
+                  <li key={item.timestamp}>
+                    <button type="button" className="row-btn" onClick={() => loadHistoryItem(item)}>
+                      <b className="num">{formatCurrency(item.stake)}</b>
+                      <span>{formatCurrency(item.bankroll)} bankroll, odds {item.odds}, {item.probability}%</span>
+                      <span className="row-action">Load</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1975,12 +1444,25 @@ function App() {
 
   const activeTabContentRef = React.useRef<HTMLElement | null>(null);
 
-  // Scroll to the updated content area when switching tabs
   const handleTabChange = (tab: string) => {
+    if (tab === activeTab) window.scrollTo(0, 0);
     setActiveTab(tab);
-    requestAnimationFrame(() => {
-      activeTabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+  };
+
+  // Every page opens at its title, however it was reached. The first render is
+  // skipped so returning from sign-in keeps its restored position.
+  const lastTabRef = React.useRef(activeTab);
+  React.useLayoutEffect(() => {
+    if (lastTabRef.current === activeTab) return;
+    lastTabRef.current = activeTab;
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
+  const toggleGuide = () => {
+    setIsDocOpen((open) => !open);
+    if (!isDocOpen) {
+      requestAnimationFrame(() => document.getElementById('app-documentation')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
   };
 
   // Initialize native bridge for Android app
@@ -2011,6 +1493,9 @@ function App() {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
     localStorage.setItem('betgistics-theme', theme);
+    // Browser chrome follows the kit.
+    const kit = THEME_OPTIONS.find((option) => option.key === theme);
+    if (kit) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', kit.field);
   }, [theme]);
 
   // Persist the active tab and win-probability so they survive an app
@@ -2314,260 +1799,196 @@ function App() {
 
   const currentSEO = getSEOForTab();
 
-  // Page title/subtitle for the shell (topbar on desktop, page header on mobile)
-  const activeDestination = findDestination(activeTab);
-  const pageTitle = activeDestination?.label ?? 'Betgistics';
-  const pageDescription = activeDestination?.description ?? '';
+  const destination = findDestination(activeTab) ?? DESTINATIONS[0];
+  const pageIndex = DESTINATIONS.findIndex((d) => d.key === destination.key);
 
   return (
     <>
       {/* Dynamic SEO meta tags based on active tab */}
       <SEO {...currentSEO} />
+      <a className="skip-link" href="#page">Skip to content</a>
 
-      <div className="app-shell">
-        {/* Desktop: fixed sidebar navigation */}
-        <SidebarNav
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          footer={
-            <div style={{ display: 'flex', gap: '1rem', fontSize: '0.75rem' }}>
-              <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
-                Privacy
-              </a>
-              <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
-                Terms
-              </a>
-            </div>
-          }
-        />
-
-        <div className="app-main">
-          <header className="topbar">
-            {/* Mobile: brand; desktop: current page title (brand lives in sidebar) */}
-            <div className="topbar-brand">
-              <img
-                src="/betgistics.png"
-                alt="Betgistics logo"
-                className="topbar-logo"
-                loading="eager"
-                fetchPriority="high"
-                width="34"
-                height="34"
-              />
-              <span className="topbar-name">Betgistics</span>
-            </div>
-            <div className="topbar-page-title">
-              <h1>{pageTitle}</h1>
-              {pageDescription && <p>{pageDescription}</p>}
-            </div>
-            <div className="topbar-spacer" />
-            <div className="topbar-auth">
-              {authLoading ? null : authUser ? (
-                <div className="auth-chip">
-                  {authUser.avatar && <img src={authUser.avatar} alt={authUser.name} className="user-avatar" />}
-                  <span className="user-name">{authUser.name}</span>
-                  <a href={`${BACKEND_URL}/auth/logout`} className="logout-btn">Log out</a>
-                </div>
-              ) : (
-                <a href={`${BACKEND_URL}/auth/google`} className="auth-btn">
-                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#fff"/>
-                    <path d="M9.003 18c2.43 0 4.467-.806 5.956-2.18L12.05 13.56c-.806.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9.003 18z" fill="#fff" opacity="0.85"/>
-                    <path d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z" fill="#fff" opacity="0.7"/>
-                    <path d="M9.003 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.464.891 11.426 0 9.003 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29c.708-2.127 2.692-3.71 5.036-3.71z" fill="#fff" opacity="0.55"/>
-                  </svg>
-                  Sign in
-                </a>
-              )}
-            </div>
-          </header>
-
-          <main className="content">
-            {/* Mobile page header (desktop shows the title in the topbar) */}
-            <div className="page-header">
-              <h1>{pageTitle}</h1>
-              {pageDescription && <p>{pageDescription}</p>}
-            </div>
-
-            <section ref={activeTabContentRef} className="active-tab-content">
-              {activeTab === CONSTANTS.TABS.PREDICTIONS && <Suspense fallback={<p role="status">Loading predictions…</p>}><PredictionHub isAuthenticated={!!authUser} authLoading={authLoading} onSignIn={handleLoginRequired} /></Suspense>}
-              {activeTab === CONSTANTS.TABS.KELLY && (
-                <KellyCalculator
-                  probability={probability}
-                  setProbability={setProbability}
-                  isAuthenticated={!!authUser}
-                  matchupData={currentMatchup}
-                  estimationData={currentEstimation}
-                  onLoginRequired={handleLoginRequired}
-                  bankrollRefreshTrigger={bankrollRefreshTrigger}
-                />
-              )}
-              {activeTab === CONSTANTS.TABS.ESTIMATOR && (
-                <ProbabilityEstimator
-                  setProbability={setProbability}
-                  setActiveTab={setActiveTab}
-                  activeSport={activeSport}
-                  setActiveSport={setActiveSport}
-                  footballStats={footballStats}
-                  setFootballStats={setFootballStats}
-                  basketballStats={basketballStats}
-                  setBasketballStats={setBasketballStats}
-                  hockeyStats={hockeyStats}
-                  setHockeyStats={setHockeyStats}
-                  pointSpread={pointSpread}
-                  setPointSpread={setPointSpread}
-                  totalGoalsLine={totalGoalsLine}
-                  setTotalGoalsLine={setTotalGoalsLine}
-                  calculatedProb={calculatedProb}
-                  setCalculatedProb={setCalculatedProb}
-                  expectedDiff={expectedDiff}
-                  setExpectedDiff={setExpectedDiff}
-                  isTeamAHome={isTeamAHome}
-                  setIsTeamAHome={setIsTeamAHome}
-                  isAuthenticated={!!authUser}
-                  authLoading={authLoading}
-                  onLoginRequired={handleEstimatorLoginRequired}
-                  setCurrentMatchup={setCurrentMatchup}
-                  setCurrentEstimation={setCurrentEstimation}
-                  mlbInitialFields={mlbPrefill}
-                  initialIsOverBet={pendingRestore?.isOverBet}
-                  resumeAfterLogin={!!pendingRestore}
-                  onResumeHandled={() => { clearPendingEstimatorState(); setPendingRestore(null); }}
-                />
-              )}
-              {activeTab === CONSTANTS.TABS.WALTERS && (
-                <div className="panel">
-                  <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading…</div>}>
-                    <WaltersEstimator onApplyToKelly={handleWaltersApplyToKelly} prefill={waltersPrefill} />
-                  </Suspense>
-                </div>
-              )}
-              {activeTab === CONSTANTS.TABS.DAILY_GAMES && (
-                <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading today's games…</div>}>
-                  <DailyGamesView onSelectGame={handleDailyGameSelect} />
-                </Suspense>
-              )}
-              {activeTab === CONSTANTS.TABS.BET_HISTORY && (
-                <div className="panel">
-                  <BetHistory
-                    isAuthenticated={!!authUser}
-                    onBankrollUpdate={() => setBankrollRefreshTrigger(prev => prev + 1)}
-                    onLoginRequired={handleLoginRequired}
-                  />
-                </div>
-              )}
-              {activeTab === CONSTANTS.TABS.STATS && (
-                <StatsPage />
-              )}
-              {activeTab === CONSTANTS.TABS.MEDIA && (
-                <Suspense fallback={<div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted)'}}>Loading media…</div>}>
-                  <MediaPage isAdmin={isAdmin} />
-                </Suspense>
-              )}
-              {activeTab === CONSTANTS.TABS.ACCOUNT && (
-                <AccountSettings
-                  user={authUser}
-                  onLogout={handleLogout}
-                  onLogin={handleGoogleLogin}
-                  theme={theme}
-                  themeOptions={THEME_OPTIONS}
-                  onThemeChange={(value) => setTheme(value as ThemeKey)}
-                />
-              )}
-              {activeTab === CONSTANTS.TABS.PROMO && (
-                <PromoPage user={authUser} />
-              )}
-            </section>
-
-            {/* Collapsible guide: workflow docs + audio walkthroughs */}
-            <div
-              className={`doc-panel-wrapper ${isDocOpen ? 'open' : 'closed'}`}
-              id="app-documentation"
-              aria-hidden={!isDocOpen}
-            >
-              <div className="panel doc-panel">
-                <button className="doc-close" type="button" onClick={() => setIsDocOpen(false)} aria-label="Close documentation">
-                  Close
+      <div className="bar">
+        <div className="bar-inner">
+          <button type="button" className="wordmark" onClick={() => handleTabChange(CONSTANTS.TABS.PREDICTIONS)} aria-label="Betgistics, go to Matchup Lab">Betgistics</button>
+          <TopNav activeTab={activeTab} onTabChange={handleTabChange} />
+          <div className="bar-auth">
+            {authLoading ? <span className="auth-pending" role="status" aria-label="Checking sign-in" /> : authUser ? (
+              <>
+                <button type="button" className="auth-user" onClick={() => handleTabChange(CONSTANTS.TABS.ACCOUNT)} aria-current={activeTab === CONSTANTS.TABS.ACCOUNT ? 'page' : undefined} title="Settings">
+                  {authUser.avatar ? <img src={authUser.avatar} alt="" width="30" height="30" referrerPolicy="no-referrer" /> : <Icon name="account" />}
+                  <span>{authUser.name}</span>
                 </button>
-                <h2 style={{marginTop:0, marginBottom:'0.5rem'}}>How it works</h2>
-
-                <ol style={{paddingLeft:'1.25rem', lineHeight:1.6, color:'var(--text-muted)'}}>
-                  <li>Tap a game in <strong>Today's Games</strong> to load both teams' stats and the line.</li>
-                  <li>In the <strong>Probability Estimator</strong>, hit <strong>Calculate probability</strong>.</li>
-                  <li>In the <strong>Kelly Calculator</strong>, set your bankroll and odds to get the stake.</li>
-                  <li><strong>Log bet</strong> to track it in <strong>Bet History</strong>.</li>
-                </ol>
-
-                <h3 style={{margin:'1rem 0 0.35rem'}}>Audio walkthroughs</h3>
-                <SwipeableAudioOrbs
-                  orbs={[
-                    { audioSrc: '/intro.mp3', label: 'Introduction', icon: '🎙️' },
-                    { audioSrc: '/mission_statement.mp3', label: 'Mission Statement', icon: '🎯' },
-                    { audioSrc: '/quick_guide.mp3', label: 'Quick Start Guide', icon: '🎧' },
-                    { audioSrc: '/math_stats.mp3', label: 'Magnify Stats', icon: '🔍' },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <footer className="footer">
-              <div className="footer-card">
-                <button
-                  type="button"
-                  className="doc-toggle"
-                  onClick={() => setIsDocOpen((open) => !open)}
-                  aria-expanded={isDocOpen}
-                  aria-controls="app-documentation"
-                >
-                  <span>{isDocOpen ? 'Hide guide' : 'How it works'}</span>
-                  <span className={`doc-chevron ${isDocOpen ? 'open' : ''}`} aria-hidden>▾</span>
-                </button>
-
-                <div style={{ marginTop: '0.75rem', textAlign: 'center' }}>
-                  <button id="demoPopoverBtn" className="demo-btn" type="button">
-                    🎬 Watch demo
-                  </button>
-                </div>
-
-                <p className="rg-footer" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.9rem 0 0', lineHeight: 1.5, textAlign: 'center' }}>
-                  {RESPONSIBLE_GAMBLING_TEXT}
-                </p>
-
-                <div style={{ marginTop: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-subtle)' }}>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                    <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ marginRight: '1.5rem' }}>
-                      Privacy Policy
-                    </a>
-                    <a href="/terms.html" target="_blank" rel="noopener noreferrer">
-                      Terms of Service
-                    </a>
-                  </p>
-                </div>
-              </div>
-            </footer>
-          </main>
-        </div>
-
-        {/* Demo Popover */}
-        <div id="demoPopover" className="demo-popover" role="dialog" aria-hidden="true" aria-label="Demo video popover">
-          <div className="demo-popover__header">
-            <span className="demo-popover__title">Demo</span>
-            <button id="demoPopoverClose" className="demo-popover__close" type="button" aria-label="Close">✕</button>
-          </div>
-          <div className="demo-popover__video">
-            <iframe
-              id="demoPopoverIframe"
-              src={undefined}
-              title="Demo video"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen>
-            </iframe>
+                <a href={`${BACKEND_URL}/auth/logout`} className="auth-out">Log out</a>
+              </>
+            ) : (
+              <>
+                <button type="button" className="auth-settings" onClick={() => handleTabChange(CONSTANTS.TABS.ACCOUNT)} aria-current={activeTab === CONSTANTS.TABS.ACCOUNT ? 'page' : undefined}>Settings</button>
+                <a href={`${BACKEND_URL}/auth/google`} className="btn btn-sm auth-in"><GoogleMark /> Sign in</a>
+              </>
+            )}
           </div>
         </div>
-
-        {/* Mobile: fixed bottom navigation with More sheet */}
-        <MobileNav activeTab={activeTab} onTabChange={handleTabChange} />
       </div>
+
+      <header className={`band ${activeTab === CONSTANTS.TABS.PREDICTIONS ? 'band-home' : ''}`} key={activeTab}>
+        <LaneArt lit={pageIndex % 6} />
+        <div className="band-inner">
+          <h1>{destination.title}</h1>
+          <p>{destination.description}</p>
+        </div>
+      </header>
+
+      <main className="page" id="page">
+        <section ref={activeTabContentRef} className="page-body">
+          {activeTab === CONSTANTS.TABS.PREDICTIONS && <Suspense fallback={<div className="panel"><Loading label="Loading the Matchup Lab…" rows={4} /></div>}><PredictionHub isAuthenticated={!!authUser} authLoading={authLoading} onSignIn={handleLoginRequired} /></Suspense>}
+          {activeTab === CONSTANTS.TABS.KELLY && (
+            <KellyCalculator
+              probability={probability}
+              setProbability={setProbability}
+              isAuthenticated={!!authUser}
+              matchupData={currentMatchup}
+              estimationData={currentEstimation}
+              onLoginRequired={handleLoginRequired}
+              onPickGame={() => handleTabChange(CONSTANTS.TABS.DAILY_GAMES)}
+              bankrollRefreshTrigger={bankrollRefreshTrigger}
+            />
+          )}
+          {activeTab === CONSTANTS.TABS.ESTIMATOR && (
+            <ProbabilityEstimator
+              setProbability={setProbability}
+              setActiveTab={setActiveTab}
+              activeSport={activeSport}
+              setActiveSport={setActiveSport}
+              footballStats={footballStats}
+              setFootballStats={setFootballStats}
+              basketballStats={basketballStats}
+              setBasketballStats={setBasketballStats}
+              hockeyStats={hockeyStats}
+              setHockeyStats={setHockeyStats}
+              pointSpread={pointSpread}
+              setPointSpread={setPointSpread}
+              totalGoalsLine={totalGoalsLine}
+              setTotalGoalsLine={setTotalGoalsLine}
+              calculatedProb={calculatedProb}
+              setCalculatedProb={setCalculatedProb}
+              expectedDiff={expectedDiff}
+              setExpectedDiff={setExpectedDiff}
+              isTeamAHome={isTeamAHome}
+              setIsTeamAHome={setIsTeamAHome}
+              isAuthenticated={!!authUser}
+              authLoading={authLoading}
+              onLoginRequired={handleEstimatorLoginRequired}
+              setCurrentMatchup={setCurrentMatchup}
+              setCurrentEstimation={setCurrentEstimation}
+              mlbInitialFields={mlbPrefill}
+              initialIsOverBet={pendingRestore?.isOverBet}
+              resumeAfterLogin={!!pendingRestore}
+              onResumeHandled={() => { clearPendingEstimatorState(); setPendingRestore(null); }}
+            />
+          )}
+          {activeTab === CONSTANTS.TABS.WALTERS && (
+            <Suspense fallback={<div className="panel"><Loading label="Loading the Walters Protocol…" rows={4} /></div>}>
+              <WaltersEstimator onApplyToKelly={handleWaltersApplyToKelly} prefill={waltersPrefill} />
+            </Suspense>
+          )}
+          {activeTab === CONSTANTS.TABS.DAILY_GAMES && (
+            <Suspense fallback={<div className="panel"><Loading label="Loading today's games…" rows={4} /></div>}>
+              <DailyGamesView onSelectGame={handleDailyGameSelect} />
+            </Suspense>
+          )}
+          {activeTab === CONSTANTS.TABS.BET_HISTORY && (
+            <BetHistory
+              isAuthenticated={!!authUser}
+              onBankrollUpdate={() => setBankrollRefreshTrigger(prev => prev + 1)}
+              onLoginRequired={handleLoginRequired}
+            />
+          )}
+          {activeTab === CONSTANTS.TABS.STATS && (
+            <StatsPage />
+          )}
+          {activeTab === CONSTANTS.TABS.MEDIA && (
+            <Suspense fallback={<div className="panel"><Loading label="Loading media…" rows={4} /></div>}>
+              <MediaPage isAdmin={isAdmin} />
+            </Suspense>
+          )}
+          {activeTab === CONSTANTS.TABS.ACCOUNT && (
+            <AccountSettings
+              user={authUser}
+              onLogout={handleLogout}
+              onLogin={handleGoogleLogin}
+              theme={theme}
+              themeOptions={THEME_OPTIONS}
+              onThemeChange={(value) => setTheme(value as ThemeKey)}
+            />
+          )}
+          {activeTab === CONSTANTS.TABS.PROMO && (
+            <PromoPage user={authUser} />
+          )}
+        </section>
+
+        {/* Collapsible guide: workflow docs + audio walkthroughs */}
+        <section id="app-documentation" className="panel guide" hidden={!isDocOpen}>
+          <div className="section-head">
+            <h2>How it works</h2>
+            <button className="btn btn-quiet btn-sm" type="button" onClick={() => setIsDocOpen(false)} aria-label="Close documentation">Close</button>
+          </div>
+          <div className="guide-cols">
+            <ol className="steps">
+              <li><b>Pick.</b> Tap a game in Today's Games to load both teams' stats and the line.</li>
+              <li><b>Price.</b> In the Probability Estimator, hit Calculate probability.</li>
+              <li><b>Size.</b> In the Kelly Calculator, set your bankroll and odds to get the stake.</li>
+              <li><b>Log.</b> Hit Log bet to track it in Bet History.</li>
+            </ol>
+            <div>
+              <h3>Audio walkthroughs</h3>
+              <SwipeableAudioOrbs
+                orbs={[
+                  { audioSrc: '/intro.mp3', label: 'Introduction' },
+                  { audioSrc: '/mission_statement.mp3', label: 'Mission Statement' },
+                  { audioSrc: '/quick_guide.mp3', label: 'Quick Start Guide' },
+                  { audioSrc: '/math_stats.mp3', label: 'Magnify Stats' },
+                ]}
+              />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div className="footer-inner">
+          <div className="footer-actions">
+            <button type="button" className="btn btn-quiet" onClick={toggleGuide} aria-expanded={isDocOpen} aria-controls="app-documentation">
+              {isDocOpen ? 'Hide guide' : 'How it works'}
+            </button>
+            <button id="demoPopoverBtn" className="btn btn-quiet" type="button"><Icon name="play" size={16} /> Watch demo</button>
+          </div>
+          <p className="footer-rg">{RESPONSIBLE_GAMBLING_TEXT}</p>
+          <p className="footer-links">
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+          </p>
+        </div>
+      </footer>
+
+      {/* Demo popover (positioned and toggled by the effect above) */}
+      <div id="demoPopover" className="demo" role="dialog" aria-hidden="true" aria-label="Demo video popover">
+        <div className="demo-head">
+          <strong>Demo</strong>
+          <button id="demoPopoverClose" className="icon-btn" type="button" aria-label="Close"><Icon name="close" /></button>
+        </div>
+        <div className="demo-video">
+          <iframe
+            id="demoPopoverIframe"
+            src={undefined}
+            title="Demo video"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen>
+          </iframe>
+        </div>
+      </div>
+
+      <MobileNav activeTab={activeTab} onTabChange={handleTabChange} />
     </>
   );
 }
@@ -2575,7 +1996,6 @@ function App() {
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 root.render(
   <HelmetProvider>
-    <GlobalStyle />
     <App />
   </HelmetProvider>
 );
