@@ -1,17 +1,17 @@
 "team","abbreviation","def_rtg"
 "Boston Celtics","BOS",104.9
-"San Antonio Spurs","SA",106
+"San Antonio Spurs","SA",105.9
 "Minnesota Timberwolves","MIN",107.8
 "Portland Trail Blazers","POR",108.6
-"Detroit Pistons","DET",108.8
+"Detroit Pistons","DET",108.7
 "Memphis Grizzlies","MEM",108.8
-"Houston Rockets","HOU",109.9
+"Houston Rockets","HOU",110
+"Dallas Mavericks","DAL",110.6
 "Atlanta Hawks","ATL",110.7
-"Dallas Mavericks","DAL",110.9
 "New York Knicks","NY",110.9
-"Orlando Magic","ORL",111.4
-"Toronto Raptors","TOR",111.6
-"Philadelphia 76ers","PHI",111.8
+"Toronto Raptors","TOR",111.2
+"Philadelphia 76ers","PHI",111.5
+"Orlando Magic","ORL",111.7
 "Oklahoma City Thunder","OKC",111.9
 "Golden State Warriors","GS",112.1
 "Los Angeles Lakers","LAL",112.7
@@ -20,12 +20,12 @@
 "Charlotte Hornets","CHA",114.5
 "Chicago Bulls","CHI",114.5
 "Utah Jazz","UTAH",114.8
-"Washington Wizards","WSH",114.9
+"Washington Wizards","WSH",115
 "Miami Heat","MIA",115.4
 "Phoenix Suns","PHX",115.5
 "Brooklyn Nets","BKN",116.4
 "Cleveland Cavaliers","CLE",117.2
 "New Orleans Pelicans","NO",117.3
-"LA Clippers","LAC",117.4
+"LA Clippers","LAC",117.8
 "Sacramento Kings","SAC",119
-"Milwaukee Bucks","MIL",119.8
+"Milwaukee Bucks","MIL",119.6
