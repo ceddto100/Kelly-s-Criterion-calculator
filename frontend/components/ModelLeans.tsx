@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { AutoTeamLogo } from './TeamLogo';
+import { GameLines, GradeChip, type Result } from './TopEdgePicks';
+import { EdgeLane, Icon, Loading, StateMessage } from './ui';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 const POLL_MS = 60000;
 const SHOW = 6;
 
-type Result = 'win' | 'loss' | 'push';
 interface Side { name: string; score: number | null; logo?: string }
 interface Lean {
   id: string; sport: string; market: 'spread' | 'total'; pick: string;
@@ -29,16 +29,7 @@ function clock(l: Lean) {
   if (l.status === 'final') return 'Final';
   if (l.status === 'in_progress') return l.statusDetail || 'Live';
   if (l.status === 'scheduled' && l.startTime) return new Date(l.startTime).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return l.statusDetail || '—';
-}
-
-function Badge({ l }: { l: Lean }) {
-  if (l.result) return <span className={'tp-badge tr-chip tr-' + l.result}>{l.result.toUpperCase()}</span>;
-  if (l.status === 'in_progress') {
-    const g = l.currentGrade;
-    return <span className={'tp-badge tp-live' + (g ? ' tp-' + g : '')}><i aria-hidden="true" />{g === 'win' ? 'WINNING' : g === 'loss' ? 'LOSING' : 'LIVE'}</span>;
-  }
-  return <span className="tp-badge tp-pending">PENDING</span>;
+  return l.statusDetail || 'Time to come';
 }
 
 /**
@@ -50,6 +41,7 @@ export function ModelLeans() {
   const [data, setData] = useState<LeansResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -68,69 +60,61 @@ export function ModelLeans() {
     const tick = () => { if (document.visibilityState === 'hidden') timer = setTimeout(tick, POLL_MS); else load(); };
     load();
     return () => { active = false; if (timer) clearTimeout(timer); };
-  }, []);
+  }, [attempt]);
 
-  const header = <div className="panel-heading">
-    <h2 className="tr-title"><span className="signal-dot ml-dot" aria-hidden="true" />Model Leans</h2>
-    <span className="result-tag ml-tag">TRACKING · NOT BETS</span>
-  </div>;
-
-  if (!data) return <section className="model-leans" aria-busy={!failed}>{header}<p className="tr-explain">{failed ? "Couldn't load leans." : 'Loading leans…'}</p></section>;
+  if (!data) {
+    return (
+      <section className="panel" aria-busy={!failed}>
+        <h2>Every lean, graded</h2>
+        {failed
+          ? <StateMessage kind="error" title="The leans didn't load" action={<button type="button" className="btn btn-quiet" onClick={() => { setFailed(false); setAttempt(a => a + 1); }}><Icon name="refresh" /> Try again</button>} />
+          : <Loading label="Loading leans…" rows={4} />}
+      </section>
+    );
+  }
 
   const { record, leans, day } = data;
   const shown = all ? leans : leans.slice(0, SHOW);
   const isToday = !!day && new Date(day + 'T12:00:00').toDateString() === new Date().toDateString();
+  const graded = record.wins + record.losses + record.pushes;
 
-  return <section className="model-leans" aria-label="Model leans">
-    {header}
-    <p className="tr-explain">The side the model prefers on every NBA, NFL and NHL game with a line, graded from final scores. Nothing is staked.</p>
+  return (
+    <section className="panel" aria-label="Model leans">
+      <div className="leans-head">
+        <div>
+          <h2>Every lean, graded</h2>
+          <p className="muted">The side the model prefers on every NBA, NFL and NHL game with a line. Tracked, never bet.</p>
+        </div>
+        <div className="leans-record">
+          <b className="num">{graded ? wlp(record) : '0-0'}</b>
+          <span>{record.winRate !== null ? `${record.winRate}% won against the line` : "First grades after tonight's games"}{record.since ? ` since ${dayLabel(record.since)}` : ''}</span>
+          {record.priced && <span>{record.priced.units > 0 ? '+' : ''}{record.priced.units} units on {record.priced.leans} priced leans; {record.priced.breakEven}% breaks even</span>}
+        </div>
+      </div>
+      {record.bySport.length > 0 && <ul className="by-sport">{record.bySport.map(s => <li key={s.sport}><Icon name={s.sport} size={18} />{s.sport} <b className="num">{wlp(s)}</b></li>)}</ul>}
 
-    <div className="ml-record">
-      <div className="ml-total"><small>Lean record vs. the line</small><strong>{record.wins + record.losses + record.pushes ? wlp(record) : '—'}</strong>
-        <span>{record.winRate !== null ? `${record.winRate}% won` : 'First grades after tonight’s games'}
-          {record.priced ? ` · ${record.priced.breakEven}% to break even · ${record.priced.units > 0 ? '+' : ''}${record.priced.units}u on ${record.priced.leans} priced` : ''}
-          {record.since ? ` · since ${dayLabel(record.since)}` : ''}</span></div>
-      {record.bySport.length > 0 && <div className="tr-sports">{record.bySport.map(s => <span key={s.sport}>{s.sport}<i>{wlp(s)}</i></span>)}</div>}
-    </div>
-
-    {leans.length === 0 ? <p className="tr-empty">No lines posted yet.</p> : <>
-      <h3 className="ml-sub">{isToday ? "Today's" : day ? dayLabel(day) : 'Latest'} leans <small>{leans.length} games · biggest gap first</small></h3>
-      <ul className="ml-list">
-        {shown.map(l => {
-          const scored = l.home.score !== null && l.away.score !== null;
-          return <li key={l.id} className={'tp-card' + (l.result ? ' tp-done tp-' + l.result : '')}>
-            <div className="tp-head">
-              <span className="tp-sport">{l.sport}</span>
-              <span className="tp-pick">{l.pick}</span>
-              <Badge l={l} />
-            </div>
-            <div className="tp-board">
-              <div className="tp-teams">
-                {[l.away, l.home].map((s, i) => <div key={i} className={'tp-team' + (scored && s.score! > (i ? l.away.score! : l.home.score!) ? ' tp-leader' : '')}>
-                  <AutoTeamLogo sport={l.sport} name={s.name} abbr="" src={s.logo || null} size={20} />
-                  <span className="tp-name">{s.name}</span>
-                  <strong key={String(s.score)} className="tp-score">{s.score ?? '–'}</strong>
-                </div>)}
+      {leans.length === 0 ? <StateMessage title="No lines posted yet"><p>Leans appear as soon as sportsbooks post today's numbers.</p></StateMessage> : <>
+        <h3>{isToday ? "Today's" : day ? dayLabel(day) : 'Latest'} leans, biggest gap first</h3>
+        <ul className="leans">
+          {shown.map(l => (
+            <li key={l.id}>
+              <div className="leans-pick"><strong>{l.pick}</strong><span><Icon name={l.sport} size={16} /> {l.sport}, {clock(l)}</span></div>
+              <GameLines sport={l.sport} away={l.away} home={l.home} />
+              <div className="leans-lane">
+                <EdgeLane compact model={l.modelPct} market={l.marketPct} marketLabel="Market" domain={[30, 80]} />
+                <small>Model <b>{l.modelPct.toFixed(1)}%</b>, market <b>{l.marketPct.toFixed(1)}%</b>
+                  {l.odds !== null && l.breakEven !== null && <span title={l.priceFromBook ? 'Price posted by the sportsbook' : 'Estimated at standard vig'}>, {fmtOdds(l.odds)}{l.priceFromBook ? '' : ' est.'} needs {l.breakEven.toFixed(1)}%</span>}</small>
               </div>
-              <div className={'tp-clock' + (l.status === 'in_progress' ? ' tp-clock-live' : '')}>{clock(l)}</div>
-            </div>
-            <div className="ml-bar" aria-label={`Model ${l.modelPct}%, market ${l.marketPct}%`}>
-              <span className="ml-market" style={{ left: `${l.marketPct}%` }} />
-              <span className="ml-model" style={{ width: `${l.modelPct}%` }} />
-            </div>
-            <div className="tp-meta">
-              <span>Model <b>{l.modelPct.toFixed(1)}%</b></span>
-              <span>Market <b>{l.marketPct.toFixed(1)}%</b></span>
-              <span>Gap <b className={l.gap >= 3 ? 'tr-pos' : ''}>{l.gap > 0 ? '+' : ''}{l.gap.toFixed(1)}</b></span>
-              {l.odds !== null && l.breakEven !== null && <span title={l.priceFromBook ? 'Price posted by the sportsbook' : 'Estimated at standard vig'}>Price <b>{fmtOdds(l.odds)}</b>{l.priceFromBook ? '' : ' est.'} · needs <b>{l.breakEven.toFixed(1)}%</b></span>}
-            </div>
-          </li>;
-        })}
-      </ul>
-      {leans.length > SHOW && <button type="button" className="ml-more" onClick={() => setAll(v => !v)}>{all ? 'Show fewer' : `Show all ${leans.length} leans`}</button>}
-    </>}
-    <p className="tp-foot">Gap = model minus market. Bets on NBA spreads and NHL totals start from the market's number, so a wide gap here is rarely a bet. Leans are recorded, not bet: only picks that beat their price's break-even are logged, at half Kelly, in the Founder's Track Record.</p>
-  </section>;
+              <div className="leans-gap"><b className={`num ${l.gap >= 3 ? 'pos' : ''}`}>{l.gap > 0 ? '+' : ''}{l.gap.toFixed(1)}</b><small>gap</small></div>
+              <GradeChip result={l.result} live={l.status === 'in_progress'} grade={l.currentGrade} />
+            </li>
+          ))}
+        </ul>
+        {leans.length > SHOW && <button type="button" className="btn btn-quiet" onClick={() => setAll(v => !v)}>{all ? 'Show fewer' : `Show all ${leans.length} leans`}</button>}
+      </>}
+      <p className="field-hint">Gap is model minus market. Bets on NBA spreads and NHL totals start from the market's number, so a wide gap here is rarely a bet. Only picks that beat their price's break-even are logged, at half Kelly, in the founder's record.</p>
+    </section>
+  );
 }
 
 export default ModelLeans;

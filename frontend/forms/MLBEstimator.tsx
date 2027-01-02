@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { projectMLBGame, type MLBProjectionInput, type WindDirection } from "../utils/mlbProjection";
 import ProjectionResultCard from "../components/ProjectionResultCard";
+import { BoxScore, Disclosure, Field, StateMessage, type BoxRow } from "../components/ui";
 import {
   loadMLBStats,
   findPitcherRow,
@@ -226,7 +227,6 @@ export default function MLBEstimator({ onUseInKelly, initialFields }: Props) {
   const [f, setF] = useState<FieldState>(() =>
     initialFields ? { windDirection: "out", ...initialFields } : { windDirection: "out" },
   );
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof projectMLBGame> | null>(null);
 
   // Team/pitcher CSVs, loaded once and shared with Today's Games via the same
@@ -294,309 +294,145 @@ export default function MLBEstimator({ onUseInKelly, initialFields }: Props) {
 
   const teamOptions = stats?.teams ?? [];
 
+  const loadExample = () => { setF({ ...EXAMPLE }); setResult(null); };
+  const box = { values: f, onChange, teamA: f.homeName, teamB: f.awayName, fallbackA: "Home", fallbackB: "Away" };
+
   return (
-    <div className="mlb-estimator">
-      {/* Team pickers — autofill every stat from /stats/mlb/*.csv */}
-      <SectionLabel>Pick teams (stats fill in automatically)</SectionLabel>
-      <div className="stats-grid" style={{ marginBottom: "1rem" }}>
-        <h4 className="grid-header">Matchup</h4>
-        <h4 className="grid-header">Home</h4>
-        <h4 className="grid-header">Away</h4>
+    <div className="tool">
+      <div className="panel tool-main">
+        <div className="section-head">
+          <h2>Matchup</h2>
+          <button type="button" className="link-btn" onClick={loadExample}>Load example</button>
+        </div>
 
-        <span>Team</span>
-        <select
-          className="input-field"
-          value={f.homeAbbr || ""}
-          onChange={(e) => pickTeam("home", e.target.value)}
-          disabled={!stats}
-          aria-label="Home team"
-        >
-          <option value="">{stats ? "Select home team…" : "Loading teams…"}</option>
-          {teamOptions.map((t) => (
-            <option key={t.abbreviation} value={t.abbreviation}>{t.team}</option>
-          ))}
-        </select>
-        <select
-          className="input-field"
-          value={f.awayAbbr || ""}
-          onChange={(e) => pickTeam("away", e.target.value)}
-          disabled={!stats}
-          aria-label="Away team"
-        >
-          <option value="">{stats ? "Select away team…" : "Loading teams…"}</option>
-          {teamOptions.map((t) => (
-            <option key={t.abbreviation} value={t.abbreviation}>{t.team}</option>
-          ))}
-        </select>
+        {/* Picking a team or starter autofills every stat its CSV rows provide. */}
+        <div className="field-row">
+          {(["home", "away"] as const).map((side) => {
+            const label = side === "home" ? "Home" : "Away";
+            return (
+              <div key={side} className="stack-tight">
+                <Field label={`${label} team`} htmlFor={`mlb-${side}-team`}>
+                  <select id={`mlb-${side}-team`} className="input" value={f[`${side}Abbr`] || ""} onChange={(e) => pickTeam(side, e.target.value)} disabled={!stats}>
+                    <option value="">{stats ? `Choose ${side}` : statsError ? "Teams unavailable" : "Loading teams…"}</option>
+                    {teamOptions.map((t) => <option key={t.abbreviation} value={t.abbreviation}>{t.team}</option>)}
+                  </select>
+                </Field>
+                <Field label={`${label} starter`} htmlFor={`mlb-${side}-starter`}>
+                  <select id={`mlb-${side}-starter`} className="input" value={f[`${side}Starter`] || ""} onChange={(e) => pickStarter(side, e.target.value)} disabled={!f[`${side}Abbr`]}>
+                    <option value="">{f[`${side}Abbr`] ? "Choose starter" : "Pick a team first"}</option>
+                    {pitchersFor(side).map((p) => <option key={p.pitcher} value={p.pitcher}>{p.pitcher}</option>)}
+                  </select>
+                </Field>
+                <Field label={`${label} name`} htmlFor={`mlb-${side}-name`}>
+                  <input id={`mlb-${side}-name`} className="input" name={`${side}Name`} value={f[`${side}Name`] || ""} onChange={onChange} placeholder={label} />
+                </Field>
+              </div>
+            );
+          })}
+        </div>
+        {statsError && <p className="alert" role="alert">Team stats didn't load ({statsError}). You can still enter them by hand below.</p>}
 
-        <span>Starting pitcher</span>
-        <select
-          className="input-field"
-          value={f.homeStarter || ""}
-          onChange={(e) => pickStarter("home", e.target.value)}
-          disabled={!f.homeAbbr}
-          aria-label="Home starting pitcher"
-        >
-          <option value="">{f.homeAbbr ? "Select starter…" : "Pick a team first"}</option>
-          {pitchersFor("home").map((p) => (
-            <option key={p.pitcher} value={p.pitcher}>{p.pitcher}</option>
-          ))}
-        </select>
-        <select
-          className="input-field"
-          value={f.awayStarter || ""}
-          onChange={(e) => pickStarter("away", e.target.value)}
-          disabled={!f.awayAbbr}
-          aria-label="Away starting pitcher"
-        >
-          <option value="">{f.awayAbbr ? "Select starter…" : "Pick a team first"}</option>
-          {pitchersFor("away").map((p) => (
-            <option key={p.pitcher} value={p.pitcher}>{p.pitcher}</option>
-          ))}
-        </select>
+        <Field label="Sportsbook total" htmlFor="mlb-total" hint="The over/under in runs.">
+          <input id="mlb-total" type="number" step="0.5" className="input num input-lg" name="bookTotal" value={f.bookTotal || ""} onChange={onChange} placeholder="8.5" />
+        </Field>
 
-        <span>Team name</span>
-        <input className="input-field" name="homeName" value={f.homeName || ""} onChange={onChange} placeholder="Home" />
-        <input className="input-field" name="awayName" value={f.awayName || ""} onChange={onChange} placeholder="Away" />
-      </div>
+        <h2>Offense</h2>
+        <BoxScore rows={OFFENSE} {...box} />
 
-      {statsError && (
-        <p style={{ fontSize: "0.78rem", color: "#fda4af", marginTop: "-0.5rem" }}>
-          Couldn't load /stats/mlb CSVs ({statsError}) — enter stats manually below.
-        </p>
-      )}
+        <h2>Starting pitchers</h2>
+        <BoxScore rows={STARTERS} {...box} />
+        <div className="box"><YesNoRow label="Starter confirmed?" field="StarterConfirmed" f={f} onChange={onChange} /></div>
 
-      <div className="spread-input-section">
-        <label className="spread-label">{f.bookTotal ? "✓" : "1"} Sportsbook Total (Over/Under)</label>
-        <input
-          type="number"
-          step="0.5"
-          className="input-field spread-field"
-          name="bookTotal"
-          value={f.bookTotal || ""}
-          onChange={onChange}
-          placeholder="e.g., 8.5"
-        />
-      </div>
+        <Disclosure summary="Bullpen, ballpark, weather, lineup and moneyline">
+          <p className="field-hint">Optional, but every blank lowers the model's confidence.</p>
+          <h3>Bullpen</h3>
+          <BoxScore rows={BULLPEN} {...box} />
+          <div className="box"><YesNoRow label="Closer available?" field="Closer" f={f} onChange={onChange} /></div>
 
-      <div style={{ textAlign: "center", margin: "0.75rem 0 1rem" }}>
-        <button className="btn-ghost btn-sm" onClick={() => { setF({ ...EXAMPLE }); setResult(null); }}>
-          ⚡ Load Example Matchup
-        </button>
-      </div>
-
-      {/* Core: offense + starter */}
-      <SectionLabel>Offense (wRC+ best; 100 = avg)</SectionLabel>
-      <div className="stats-grid">
-        <h4 className="grid-header">Metric</h4>
-        <h4 className="grid-header">Home</h4>
-        <h4 className="grid-header">Away</h4>
-
-        <span>wRC+ (100 = avg)</span>
-        <input className="input-field" type="number" name="homeWrc" value={f.homeWrc || ""} onChange={onChange} placeholder="105" />
-        <input className="input-field" type="number" name="awayWrc" value={f.awayWrc || ""} onChange={onChange} placeholder="98" />
-
-        <span>wOBA (optional)</span>
-        <input className="input-field" type="number" step="0.001" name="homeWoba" value={f.homeWoba || ""} onChange={onChange} placeholder="0.320" />
-        <input className="input-field" type="number" step="0.001" name="awayWoba" value={f.awayWoba || ""} onChange={onChange} placeholder="0.310" />
-
-        <span>OPS (optional)</span>
-        <input className="input-field" type="number" step="0.001" name="homeOps" value={f.homeOps || ""} onChange={onChange} placeholder="0.740" />
-        <input className="input-field" type="number" step="0.001" name="awayOps" value={f.awayOps || ""} onChange={onChange} placeholder="0.710" />
-
-        <span>Season R/G</span>
-        <input className="input-field" type="number" step="0.01" name="homeRpg" value={f.homeRpg || ""} onChange={onChange} placeholder="4.6" />
-        <input className="input-field" type="number" step="0.01" name="awayRpg" value={f.awayRpg || ""} onChange={onChange} placeholder="4.2" />
-
-        <span>Recent R/G (last ~3 wks)</span>
-        <input className="input-field" type="number" step="0.1" name="homeRecentRpg" value={f.homeRecentRpg || ""} onChange={onChange} placeholder="4.8" />
-        <input className="input-field" type="number" step="0.1" name="awayRecentRpg" value={f.awayRecentRpg || ""} onChange={onChange} placeholder="4.1" />
-      </div>
-
-      <SectionLabel>Starting Pitcher (FIP/SIERA preferred over ERA)</SectionLabel>
-      <div className="stats-grid">
-        <h4 className="grid-header">Metric</h4>
-        <h4 className="grid-header">Home SP</h4>
-        <h4 className="grid-header">Away SP</h4>
-
-        <span>SIERA</span>
-        <input className="input-field" type="number" step="0.01" name="homeSierra" value={f.homeSierra || ""} onChange={onChange} placeholder="3.80" />
-        <input className="input-field" type="number" step="0.01" name="awaySierra" value={f.awaySierra || ""} onChange={onChange} placeholder="4.20" />
-
-        <span>xFIP</span>
-        <input className="input-field" type="number" step="0.01" name="homeXfip" value={f.homeXfip || ""} onChange={onChange} placeholder="3.85" />
-        <input className="input-field" type="number" step="0.01" name="awayXfip" value={f.awayXfip || ""} onChange={onChange} placeholder="4.25" />
-
-        <span>FIP</span>
-        <input className="input-field" type="number" step="0.01" name="homeFip" value={f.homeFip || ""} onChange={onChange} placeholder="3.90" />
-        <input className="input-field" type="number" step="0.01" name="awayFip" value={f.awayFip || ""} onChange={onChange} placeholder="4.30" />
-
-        <span>ERA (season)</span>
-        <input className="input-field" type="number" step="0.01" name="homeEra" value={f.homeEra || ""} onChange={onChange} placeholder="3.85" />
-        <input className="input-field" type="number" step="0.01" name="awayEra" value={f.awayEra || ""} onChange={onChange} placeholder="4.25" />
-
-        <span>Confirmed starter?</span>
-        <YesNo name="homeStarterConfirmed" value={f.homeStarterConfirmed} onChange={onChange} />
-        <YesNo name="awayStarterConfirmed" value={f.awayStarterConfirmed} onChange={onChange} />
-      </div>
-
-      <button
-        className="btn-ghost btn-sm"
-        style={{ width: "100%", margin: "1rem 0" }}
-        onClick={() => setShowAdvanced((s) => !s)}
-        aria-expanded={showAdvanced}
-      >
-        {showAdvanced ? "▲ Hide bullpen, ballpark, weather & lineup" : "▼ Add bullpen, ballpark, weather & lineup (recommended)"}
-      </button>
-
-      {showAdvanced && (
-        <>
-          <SectionLabel>Bullpen (quality + recent usage)</SectionLabel>
-          <div className="stats-grid">
-            <h4 className="grid-header">Metric</h4>
-            <h4 className="grid-header">Home</h4>
-            <h4 className="grid-header">Away</h4>
-
-            <span>Bullpen FIP</span>
-            <input className="input-field" type="number" step="0.01" name="homeBpFip" value={f.homeBpFip || ""} onChange={onChange} placeholder="3.95" />
-            <input className="input-field" type="number" step="0.01" name="awayBpFip" value={f.awayBpFip || ""} onChange={onChange} placeholder="4.10" />
-
-            <span>Bullpen ERA</span>
-            <input className="input-field" type="number" step="0.01" name="homeBpEra" value={f.homeBpEra || ""} onChange={onChange} placeholder="4.00" />
-            <input className="input-field" type="number" step="0.01" name="awayBpEra" value={f.awayBpEra || ""} onChange={onChange} placeholder="4.20" />
-
-            <span>Bullpen WHIP</span>
-            <input className="input-field" type="number" step="0.01" name="homeBpWhip" value={f.homeBpWhip || ""} onChange={onChange} placeholder="1.30" />
-            <input className="input-field" type="number" step="0.01" name="awayBpWhip" value={f.awayBpWhip || ""} onChange={onChange} placeholder="1.35" />
-
-            <span>Relief IP last 1 day</span>
-            <input className="input-field" type="number" step="0.1" name="homeBpIp1" value={f.homeBpIp1 || ""} onChange={onChange} placeholder="1.0" />
-            <input className="input-field" type="number" step="0.1" name="awayBpIp1" value={f.awayBpIp1 || ""} onChange={onChange} placeholder="3.0" />
-
-            <span>Relief IP last 3 days</span>
-            <input className="input-field" type="number" step="0.1" name="homeBpIp3" value={f.homeBpIp3 || ""} onChange={onChange} placeholder="6.0" />
-            <input className="input-field" type="number" step="0.1" name="awayBpIp3" value={f.awayBpIp3 || ""} onChange={onChange} placeholder="10.0" />
-
-            <span>Closer available?</span>
-            <YesNo name="homeCloser" value={f.homeCloser} onChange={onChange} />
-            <YesNo name="awayCloser" value={f.awayCloser} onChange={onChange} />
+          <h3>Ballpark and weather</h3>
+          <div className="field-row field-row-3">
+            <Field label="Park factor" htmlFor="mlb-park" hint="100 is neutral, Coors is about 112."><input id="mlb-park" className="input num" type="number" name="parkFactor" value={f.parkFactor || ""} onChange={onChange} placeholder="100" /></Field>
+            <Field label="Temperature (°F)" htmlFor="mlb-temp"><input id="mlb-temp" className="input num" type="number" name="temperatureF" value={f.temperatureF || ""} onChange={onChange} placeholder="70" /></Field>
+            <Field label="Wind (mph)" htmlFor="mlb-wind"><input id="mlb-wind" className="input num" type="number" name="windSpeedMph" value={f.windSpeedMph || ""} onChange={onChange} placeholder="8" /></Field>
+            <Field label="Wind direction" htmlFor="mlb-winddir">
+              <select id="mlb-winddir" className="input" name="windDirection" value={f.windDirection || "out"} onChange={onChange}>
+                <option value="out">Blowing out</option>
+                <option value="in">Blowing in</option>
+                <option value="crosswind">Crosswind</option>
+                <option value="none">None / calm</option>
+              </select>
+            </Field>
+            <Field label="Roof closed?" htmlFor="mlb-roof"><YesNo id="mlb-roof" name="roofClosed" value={f.roofClosed} onChange={onChange} /></Field>
+            <Field label="Forecast reliable?" htmlFor="mlb-forecast" hint="No for a retractable roof."><YesNo id="mlb-forecast" name="weatherReliable" value={f.weatherReliable} onChange={onChange} /></Field>
           </div>
 
-          <SectionLabel>Ballpark & Weather (applies to both teams)</SectionLabel>
-          <div className="stats-grid">
-            <h4 className="grid-header">Metric</h4>
-            <h4 className="grid-header">Value</h4>
-            <h4 className="grid-header">&nbsp;</h4>
-
-            <span>Run park factor (100 = neutral)</span>
-            <input className="input-field" type="number" name="parkFactor" value={f.parkFactor || ""} onChange={onChange} placeholder="100" />
-            <span style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.45)", alignSelf: "center" }}>Coors ~112</span>
-
-            <span>Temperature (°F)</span>
-            <input className="input-field" type="number" name="temperatureF" value={f.temperatureF || ""} onChange={onChange} placeholder="70" />
-            <span>&nbsp;</span>
-
-            <span>Wind speed (mph)</span>
-            <input className="input-field" type="number" name="windSpeedMph" value={f.windSpeedMph || ""} onChange={onChange} placeholder="8" />
-            <span>&nbsp;</span>
-
-            <span>Wind direction</span>
-            <select className="input-field" name="windDirection" value={f.windDirection || "out"} onChange={onChange}>
-              <option value="out">Blowing out</option>
-              <option value="in">Blowing in</option>
-              <option value="crosswind">Crosswind</option>
-              <option value="none">None / calm</option>
-            </select>
-            <span>&nbsp;</span>
-
-            <span>Roof closed / dome?</span>
-            <YesNo name="roofClosed" value={f.roofClosed} onChange={onChange} />
-            <span>&nbsp;</span>
-
-            <span>Forecast reliable?</span>
-            <YesNo name="weatherReliable" value={f.weatherReliable} onChange={onChange} />
-            <span style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.45)", alignSelf: "center" }}>
-              No = retractable roof
-            </span>
+          <h3>Lineups</h3>
+          <BoxScore rows={LINEUP} {...box} />
+          <div className="box">
+            <YesNoRow label="Lineup confirmed?" field="LineupConfirmed" f={f} onChange={onChange} />
+            <YesNoRow label="Platoon edge?" field="Platoon" f={f} onChange={onChange} />
           </div>
 
-          <SectionLabel>Lineup</SectionLabel>
-          <div className="stats-grid">
-            <h4 className="grid-header">Metric</h4>
-            <h4 className="grid-header">Home</h4>
-            <h4 className="grid-header">Away</h4>
+          <h3>Moneyline</h3>
+          <BoxScore rows={MONEYLINE} {...box} />
+        </Disclosure>
 
-            <span>Lineup confirmed?</span>
-            <YesNo name="homeLineupConfirmed" value={f.homeLineupConfirmed} onChange={onChange} />
-            <YesNo name="awayLineupConfirmed" value={f.awayLineupConfirmed} onChange={onChange} />
+        <div className="actions">
+          <button type="button" className="btn btn-grow" onClick={handleCalculate} disabled={!canCalculate}>Run projection</button>
+        </div>
+        {!canCalculate && <p className="field-hint" role="status">Pick both teams, or enter one offense stat (wRC+, wOBA, OPS or runs per game) for each.</p>}
+      </div>
 
-            <span>Star hitters resting/out</span>
-            <input className="input-field" type="number" name="homeStarsOut" value={f.homeStarsOut || ""} onChange={onChange} placeholder="0" />
-            <input className="input-field" type="number" name="awayStarsOut" value={f.awayStarsOut || ""} onChange={onChange} placeholder="0" />
-
-            <span>Platoon (handedness) edge?</span>
-            <YesNo name="homePlatoon" value={f.homePlatoon} onChange={onChange} />
-            <YesNo name="awayPlatoon" value={f.awayPlatoon} onChange={onChange} />
-          </div>
-
-          <SectionLabel>Moneyline (optional — enables ML lean)</SectionLabel>
-          <div className="stats-grid">
-            <h4 className="grid-header">Metric</h4>
-            <h4 className="grid-header">Home</h4>
-            <h4 className="grid-header">Away</h4>
-
-            <span>Moneyline (American)</span>
-            <input className="input-field" type="number" name="homeMoneyline" value={f.homeMoneyline || ""} onChange={onChange} placeholder="-140" />
-            <input className="input-field" type="number" name="awayMoneyline" value={f.awayMoneyline || ""} onChange={onChange} placeholder="+120" />
-          </div>
-        </>
-      )}
-
-      {!canCalculate && (
-        <p style={{ textAlign: "center", fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginTop: "1rem" }}>
-          Pick both teams, or enter an offense stat (wRC+, wOBA, OPS or R/G) for each.
-        </p>
-      )}
-
-      <button className="btn-primary btn-calculate" onClick={handleCalculate} disabled={!canCalculate}>
-        Run projection
-      </button>
-
-      {result && <ProjectionResultCard result={result} onUseInKelly={onUseInKelly} />}
+      <div className="panel tool-side">
+        {result
+          ? <ProjectionResultCard result={result} onUseInKelly={onUseInKelly} />
+          : <StateMessage title={canCalculate ? "Ready to project" : "No game loaded"}><p>{canCalculate ? "Press Run projection for the score, the lean and the model's confidence." : "Pick two teams and their starters. The projected score and the lean land here."}</p></StateMessage>}
+      </div>
     </div>
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h4
-      style={{
-        margin: "1.25rem 0 0.6rem",
-        fontSize: "0.78rem",
-        textTransform: "uppercase",
-        letterSpacing: "0.06em",
-        color: "rgba(255,255,255,0.55)",
-      }}
-    >
-      {children}
-    </h4>
-  );
-}
+const OFFENSE: BoxRow[] = [
+  { label: "wRC+", note: "100 is average", a: "homeWrc", b: "awayWrc", placeholder: ["105", "98"], better: "high" },
+  { label: "wOBA", note: "optional", a: "homeWoba", b: "awayWoba", placeholder: ["0.320", "0.310"], step: "0.001", better: "high" },
+  { label: "OPS", note: "optional", a: "homeOps", b: "awayOps", placeholder: ["0.740", "0.710"], step: "0.001", better: "high" },
+  { label: "Runs per game", note: "season", a: "homeRpg", b: "awayRpg", placeholder: ["4.6", "4.2"], step: "0.01", better: "high" },
+  { label: "Runs per game", note: "last 3 weeks", a: "homeRecentRpg", b: "awayRecentRpg", placeholder: ["4.8", "4.1"], step: "0.1", better: "high" },
+];
+const STARTERS: BoxRow[] = [
+  { label: "SIERA", note: "best predictor", a: "homeSierra", b: "awaySierra", placeholder: ["3.80", "4.20"], step: "0.01", better: "low" },
+  { label: "xFIP", a: "homeXfip", b: "awayXfip", placeholder: ["3.85", "4.25"], step: "0.01", better: "low" },
+  { label: "FIP", a: "homeFip", b: "awayFip", placeholder: ["3.90", "4.30"], step: "0.01", better: "low" },
+  { label: "ERA", note: "season", a: "homeEra", b: "awayEra", placeholder: ["3.85", "4.25"], step: "0.01", better: "low" },
+];
+const BULLPEN: BoxRow[] = [
+  { label: "FIP", a: "homeBpFip", b: "awayBpFip", placeholder: ["3.95", "4.10"], step: "0.01", better: "low" },
+  { label: "ERA", a: "homeBpEra", b: "awayBpEra", placeholder: ["4.00", "4.20"], step: "0.01", better: "low" },
+  { label: "WHIP", a: "homeBpWhip", b: "awayBpWhip", placeholder: ["1.30", "1.35"], step: "0.01", better: "low" },
+  { label: "Relief innings", note: "last day", a: "homeBpIp1", b: "awayBpIp1", placeholder: ["1.0", "3.0"], step: "0.1", better: "low" },
+  { label: "Relief innings", note: "last 3 days", a: "homeBpIp3", b: "awayBpIp3", placeholder: ["6.0", "10.0"], step: "0.1", better: "low" },
+];
+const LINEUP: BoxRow[] = [{ label: "Star hitters out", a: "homeStarsOut", b: "awayStarsOut", placeholder: ["0", "0"], better: "low" }];
+const MONEYLINE: BoxRow[] = [{ label: "American odds", a: "homeMoneyline", b: "awayMoneyline", placeholder: ["-140", "+120"] }];
 
-function YesNo({
-  name,
-  value,
-  onChange,
-}: {
-  name: string;
-  value?: string;
-  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-}) {
+type SelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => void;
+
+function YesNo({ name, value, onChange, id, label }: { name: string; value?: string; onChange: SelectChange; id?: string; label?: string }) {
   return (
-    <select className="input-field" name={name} value={value || ""} onChange={onChange}>
+    <select id={id} aria-label={label} className="input" name={name} value={value || ""} onChange={onChange}>
       <option value="">Unknown</option>
       <option value="yes">Yes</option>
       <option value="no">No</option>
     </select>
+  );
+}
+
+function YesNoRow({ label, field, f, onChange }: { label: string; field: string; f: FieldState; onChange: SelectChange }) {
+  return (
+    <div className="box-row">
+      <YesNo name={`home${field}`} value={f[`home${field}`]} onChange={onChange} label={`${label} Home`} />
+      <span>{label}</span>
+      <YesNo name={`away${field}`} value={f[`away${field}`]} onChange={onChange} label={`${label} Away`} />
+    </div>
   );
 }

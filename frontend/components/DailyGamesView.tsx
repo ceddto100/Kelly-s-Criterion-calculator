@@ -47,19 +47,14 @@ import {
   type CFBSlateGame,
 } from '../utils/cfbStatsLoader';
 import { WALTERS_CFB } from '../utils/waltersCfb';
-import { AutoTeamLogo, LeagueLogo } from './TeamLogo';
+import { AutoTeamLogo } from './TeamLogo';
+import { Icon, Loading, ResultChip, Segmented, StateMessage } from './ui';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 
 type SportKey = 'MLB' | 'CFB' | 'NBA' | 'NFL' | 'NHL';
 
-const SPORTS: { key: SportKey; label: string; icon: string }[] = [
-  { key: 'NBA', label: 'NBA', icon: '🏀' },
-  { key: 'NFL', label: 'NFL', icon: '🏈' },
-  { key: 'NHL', label: 'NHL', icon: '🏒' },
-  { key: 'CFB', label: 'CFB', icon: '🎓' },
-  { key: 'MLB', label: 'MLB', icon: '⚾' },
-];
+const SPORTS: SportKey[] = ['NBA', 'NFL', 'NHL', 'CFB', 'MLB'];
 
 // ---- shapes returned by the backend -----------------------------------------
 
@@ -97,33 +92,33 @@ function fmtSpread(n: number): string {
 }
 
 /** "Packers -3.5 covered" / "Over 44.5 hit" style result lines for live & final games. */
-function gameResults(game: GenericDailyGame): { text: string; color: string }[] {
-  const out: { text: string; color: string }[] = [];
+function gameResults(game: GenericDailyGame): { text: string; hit: boolean }[] {
+  const out: { text: string; hit: boolean }[] = [];
   const isFinal = game.status === 'final';
   const verbCover = isFinal ? 'covered' : 'covering';
   if (game.isMoneyline && game.homeScore !== null && game.awayScore !== null) {
     if (game.homeScore !== game.awayScore) {
       const team = game.homeScore > game.awayScore ? game.homeTeam : game.awayTeam;
-      out.push({ text: `${team} ML ${isFinal ? 'won' : 'leading'}`, color: '#22c55e' });
+      out.push({ text: `${team} ML ${isFinal ? 'won' : 'leading'}`, hit: true });
     }
   } else if (game.atsResult) {
     if (game.atsResult === 'push') {
-      out.push({ text: isFinal ? 'Spread: push' : 'Spread: on the number', color: '#94a3b8' });
+      out.push({ text: isFinal ? 'Spread: push' : 'Spread: on the number', hit: false });
     } else if (game.homeSpread !== null && game.homeSpread !== undefined) {
       const home = game.atsResult === 'home';
       const team = home ? game.homeTeam : game.awayTeam;
       const line = home ? game.homeSpread : -game.homeSpread;
-      out.push({ text: `${team} ${fmtSpread(line)} ${verbCover}`, color: '#22c55e' });
+      out.push({ text: `${team} ${fmtSpread(line)} ${verbCover}`, hit: true });
     }
   }
   if (game.totalResult && game.overUnder !== null) {
     if (game.totalResult === 'push') {
-      out.push({ text: `Total ${game.overUnder}: push`, color: '#94a3b8' });
+      out.push({ text: `Total ${game.overUnder}: push`, hit: false });
     } else {
       const label = game.totalResult === 'over' ? 'Over' : 'Under';
       out.push({
         text: `${label} ${game.overUnder} ${isFinal ? 'hit' : 'pacing'}`,
-        color: game.totalResult === 'over' ? '#22c55e' : '#0ea5e9',
+        hit: true,
       });
     }
   }
@@ -140,159 +135,123 @@ function formatTime(iso: string): string {
   }
 }
 
-const LEAN_COLORS: Record<string, string> = {
-  over: '#22c55e',
-  under: '#0ea5e9',
-  home: '#22c55e',
-  away: '#0ea5e9',
-  'no-bet': '#94a3b8',
-};
+// ---- shared game row ---------------------------------------------------------
 
-function confColor(label: string): string {
-  if (label === 'high') return '#22c55e';
-  if (label === 'medium') return '#f59e0b';
-  return '#94a3b8';
-}
-
-// ---- matchup line with team logos -------------------------------------------
-
-interface MatchupSide {
+interface RowSide {
   name: string;
   abbr?: string | null;
   id?: string | number | null;
   logo?: string | null;
   color?: string | null;
-  prefix?: string;
+  rank?: number;
+  score?: number | null;
 }
 
-function MatchupLine({
-  sport,
-  away,
-  home,
-  separator = '@',
-}: {
+interface Figure { label: string; value: React.ReactNode; tone?: 'pos' | 'neg' }
+
+/**
+ * One game on the slate: the teams on the left, the numbers that matter on the
+ * right, and the whole row opens the estimator. The row itself is not a button
+ * so its text stays selectable; the button's hit area is stretched over it.
+ */
+function GameRow({ sport, away, home, when, live, verdict, figures, notes, results, cta, busy, onSelect }: {
   sport: string;
-  away: MatchupSide;
-  home: MatchupSide;
-  separator?: string;
+  away: RowSide;
+  home: RowSide;
+  when: React.ReactNode;
+  live?: boolean;
+  verdict?: { text: string; bet: boolean };
+  figures: Figure[];
+  notes?: React.ReactNode[];
+  results?: { text: string; hit: boolean }[];
+  cta: string;
+  busy?: boolean;
+  onSelect?: () => void;
 }) {
-  const side = (t: MatchupSide) => (
-    <span style={styles.matchupSide}>
-      <AutoTeamLogo sport={sport} name={t.name} abbr={t.abbr} id={t.id} src={t.logo} color={t.color} size={30} />
-      <span>{t.prefix}{t.name}</span>
-    </span>
-  );
-  return (
-    <div style={{ ...styles.matchup, ...styles.matchupRow }}>
-      {side(away)}
-      <span style={styles.matchupSep}>{separator}</span>
-      {side(home)}
+  const scored = away.score != null && home.score != null;
+  const side = (t: RowSide, other: RowSide) => (
+    <div className={scored && t.score! > other.score! ? 'is-ahead' : ''}>
+      <AutoTeamLogo sport={sport} name={t.name} abbr={t.abbr} id={t.id} src={t.logo} color={t.color} size={34} />
+      <span>{t.rank !== undefined && <small>#{t.rank}</small>}{t.name}</span>
+      {scored && <b className="num">{t.score}</b>}
     </div>
   );
+  return (
+    <li className={`game ${onSelect ? 'is-tappable' : ''}`} aria-busy={busy || undefined}>
+      <div className="game-teams">
+        {side(away, home)}
+        {side(home, away)}
+        <p>{live && <ResultChip result="live">Live</ResultChip>}{when}</p>
+      </div>
+      <div className="game-read">
+        {verdict && <span className={`verdict ${verdict.bet ? 'verdict-bet' : 'verdict-no-bet'}`}>{verdict.text}</span>}
+        {figures.length > 0 && <dl className="figures">{figures.map((f) => <div key={f.label}><dt>{f.label}</dt><dd className={`num ${f.tone ?? ''}`}>{f.value}</dd></div>)}</dl>}
+        {results && results.length > 0 && <p className="game-results">{results.map((r) => <span key={r.text}>{r.hit && <Icon name="check" size={14} />}{r.text}</span>)}</p>}
+        {notes?.filter(Boolean).map((n, i) => <p key={i} className="field-hint">{n}</p>)}
+      </div>
+      {onSelect && (
+        <button type="button" className="game-open" disabled={busy} onClick={onSelect} aria-label={`${cta}: ${away.name} at ${home.name}`}>
+          <span>{busy ? 'Loading stats…' : cta}</span><Icon name="arrow" />
+        </button>
+      )}
+    </li>
+  );
 }
 
-// ---- MLB projection card ----------------------------------------------------
+const signedNum = (n: number, dp: number) => `${n > 0 ? '+' : ''}${n.toFixed(dp)}`;
 
-function MLBGameCard({ game, onSelect }: { game: MLBSlateGame; onSelect?: () => void }) {
+// ---- MLB projection ---------------------------------------------------------
+
+function MLBGameRow({ game, onSelect }: { game: MLBSlateGame; onSelect?: () => void }) {
   const result: MLBProjectionResult = projectMLBGame(game.input);
   const t = result.totals;
   const s = game.slate;
-  const leanColor = LEAN_COLORS[t.lean] || '#94a3b8';
-  const leanText =
-    t.lean === 'no-bet'
-      ? 'No Bet'
-      : `${t.lean.toUpperCase()}${t.bookTotal !== null ? ' ' + t.bookTotal : ''}`;
-
   return (
-    <ClickableCard onSelect={onSelect}>
-      <div style={styles.cardHeader}>
-        <div>
-          <MatchupLine
-            sport="MLB"
-            away={{ name: s.awayTeam, abbr: s.awayAbbr }}
-            home={{ name: s.homeTeam, abbr: s.homeAbbr }}
-          />
-          <div style={styles.subtle}>
-            {formatTime(s.gameTime)}{s.venue ? ` · ${s.venue}` : ''}
-          </div>
-        </div>
-        <span style={{ ...styles.leanBadge, background: leanColor }}>{leanText}</span>
-      </div>
-
-      <div style={styles.statRow}>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Projected</div>
-          <div style={styles.statValue}>{t.projectedTotal.toFixed(1)}</div>
-        </div>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Book Total</div>
-          <div style={styles.statValue}>{t.bookTotal !== null ? t.bookTotal : '—'}</div>
-        </div>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Edge (runs)</div>
-          <div style={{ ...styles.statValue, color: leanColor }}>
-            {t.edgeRuns !== null ? (t.edgeRuns > 0 ? '+' : '') + t.edgeRuns.toFixed(2) : '—'}
-          </div>
-        </div>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Confidence</div>
-          <div style={{ ...styles.statValue, color: confColor(t.confidenceLabel) }}>
-            {t.confidence}<span style={styles.subtle}> /100</span>
-          </div>
-        </div>
-      </div>
-
-      <div style={styles.starterRow}>
-        <span style={styles.subtle}>
-          SP: {s.awayTeam.split(' ').pop()} {s.awayStarter || 'TBD'} ·{' '}
-          {s.homeTeam.split(' ').pop()} {s.homeStarter || 'TBD'}
-        </span>
-      </div>
-
-      {t.bookTotal === null && (
-        <div style={styles.note}>No book total posted yet — projection shown, no lean.</div>
-      )}
-
-      {game.missingTeams.length > 0 && (
-        <div style={styles.note}>
-          No CSV stats found for {game.missingTeams.join(' and ')} — projection is incomplete.
-        </div>
-      )}
-
-      {onSelect && <CardCTA label="Open in Probability Estimator" />}
-    </ClickableCard>
+    <GameRow
+      sport="MLB"
+      away={{ name: s.awayTeam, abbr: s.awayAbbr }}
+      home={{ name: s.homeTeam, abbr: s.homeAbbr }}
+      when={[formatTime(s.gameTime), s.venue].filter(Boolean).join(', ')}
+      verdict={{ bet: t.lean !== 'no-bet', text: t.lean === 'no-bet' ? 'No bet' : `${t.lean === 'over' ? 'Over' : 'Under'}${t.bookTotal !== null ? ` ${t.bookTotal}` : ''}` }}
+      figures={[
+        { label: 'Projected', value: t.projectedTotal.toFixed(1) },
+        { label: 'Line', value: t.bookTotal !== null ? t.bookTotal : 'None' },
+        ...(t.edgeRuns !== null ? [{ label: 'Edge, runs', value: signedNum(t.edgeRuns, 2), tone: t.lean !== 'no-bet' ? 'pos' as const : undefined }] : []),
+        { label: 'Confidence', value: `${t.confidence}/100` },
+      ]}
+      notes={[
+        `Starters: ${s.awayTeam.split(' ').pop()} ${s.awayStarter || 'to be named'}, ${s.homeTeam.split(' ').pop()} ${s.homeStarter || 'to be named'}.`,
+        t.bookTotal === null && 'No total posted yet, so there is a projection but no lean.',
+        game.missingTeams.length > 0 && `No stats found for ${game.missingTeams.join(' and ')}, so this projection is incomplete.`,
+      ]}
+      cta="Open in estimator"
+      onSelect={onSelect}
+    />
   );
 }
 
-// ---- college football (Walters Protocol) card -------------------------------
+// ---- college football (Walters Protocol) ------------------------------------
 
-const CFB_CONFIDENCE_COLORS: Record<string, string> = {
-  STRONG: '#22c55e',
-  BET: '#f59e0b',
-  LEAN: '#0ea5e9',
-};
+const CONFIDENCE_WORD: Record<string, string> = { STRONG: 'Strong', BET: 'Bet', LEAN: 'Lean' };
 
 function kickoff(iso: string, tbd: boolean): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return tbd
-    ? `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · time TBD`
+    ? `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, time to be set`
     : d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
-function CFBGameCard({ game, onSelect }: { game: CFBSlateGame; onSelect?: () => void }) {
+function CFBGameRow({ game, onSelect }: { game: CFBSlateGame; onSelect?: () => void }) {
   const { row, prefill, projection: p } = game;
   const home = prefill.teamA;
   const away = prefill.teamB;
   const homeLabel = teamLabel(home);
   const awayLabel = teamLabel(away);
-  const rank = (r?: number) => (r !== undefined ? `#${r} ` : '');
   const hasPick = p !== null && p.pick !== null && p.confidence !== 'NO_BET' && !game.started;
 
-  const badge = row.completed
-    ? row.away.points !== undefined && row.home.points !== undefined
-      ? `Final ${row.away.points}–${row.home.points}`
-      : 'Final'
+  const verdict = row.completed
+    ? 'Final'
     : game.started
       ? 'Kicked off'
       : prefill.marketSpread === null
@@ -300,14 +259,13 @@ function CFBGameCard({ game, onSelect }: { game: CFBSlateGame; onSelect?: () => 
         : p === null
           ? 'Not rated'
           : hasPick
-            ? `${teamLabel(p.pick === 'A' ? home : away)} ${p.pickSpread === 0 ? 'PK' : `${p.pickSpread! > 0 ? '+' : ''}${p.pickSpread}`} · ${p.confidence}`
-            : 'No Bet';
-  const badgeColor = hasPick ? CFB_CONFIDENCE_COLORS[p!.confidence] : row.completed ? '#475569' : '#94a3b8';
+            ? `${CONFIDENCE_WORD[p.confidence]}: ${teamLabel(p.pick === 'A' ? home : away)} ${fmtSpread(p.pickSpread!)}`
+            : 'No bet';
 
   // Automatic factors, named per team (a lookahead is only a suggestion).
   const factorNames: [keyof typeof prefill.auto.A, string][] = [
-    ['bye', 'off a bye'], ['shortWeek', 'short week'], ['travel', 'long trip'],
-    ['altitude', 'altitude'], ['bounceback', 'bounceback'], ['lookahead', 'lookahead?'],
+    ['bye', 'off a bye'], ['shortWeek', 'on a short week'], ['travel', 'on a long trip'],
+    ['altitude', 'at altitude'], ['bounceback', 'in a bounceback spot'], ['lookahead', 'may be looking ahead'],
   ];
   const factors = [
     ...factorNames.filter(([k]) => prefill.auto.A[k]).map(([, label]) => `${homeLabel} ${label}`),
@@ -315,82 +273,33 @@ function CFBGameCard({ game, onSelect }: { game: CFBSlateGame; onSelect?: () => 
   ];
 
   return (
-    <ClickableCard onSelect={onSelect}>
-      <div style={styles.cardHeader}>
-        <div>
-          <MatchupLine
-            sport="CFB"
-            separator={row.neutralSite ? 'vs' : '@'}
-            away={{ name: away.name, abbr: row.away.abbreviation, id: row.away.teamId, prefix: rank(away.rank) }}
-            home={{ name: home.name, abbr: row.home.abbreviation, id: row.home.teamId, prefix: rank(home.rank) }}
-          />
-          <div style={styles.subtle}>
-            {kickoff(row.startDate, row.startTimeTbd)}
-            {row.venue ? ` · ${row.venue}` : ''}
-            {row.neutralSite ? ' · neutral site' : ''}
-          </div>
-        </div>
-        <span style={{ ...styles.leanBadge, background: badgeColor }}>{badge}</span>
-      </div>
-
-      <div style={styles.statRow}>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Book line</div>
-          <div style={styles.statValue}>{lineLabel(prefill.marketSpread, homeLabel, awayLabel)}</div>
-        </div>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Walters line</div>
-          <div style={styles.statValue}>{p ? lineLabel(Math.round(p.trueLine * 10) / 10, homeLabel, awayLabel) : '—'}</div>
-        </div>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Edge (pts)</div>
-          <div style={{ ...styles.statValue, color: hasPick ? badgeColor : 'var(--text-primary)' }}>
-            {p?.edge != null ? p.edge.toFixed(1) : '—'}
-          </div>
-        </div>
-        <div style={styles.stat}>
-          <div style={styles.statLabel}>Cover %</div>
-          <div style={styles.statValue}>{p?.pickProbability != null ? `${p.pickProbability.toFixed(1)}%` : '—'}</div>
-        </div>
-      </div>
-
-      {factors.length > 0 && (
-        <div style={styles.starterRow}>
-          <span style={styles.subtle}>Auto factors: {factors.join(' · ')}</span>
-        </div>
-      )}
-
-      {prefill.notRated.length > 0 && (
-        <div style={styles.note}>
-          No power rating for {prefill.notRated.join(' and ')}
-          {prefill.marketSpread !== null ? ' — line shown, no projection.' : ' — no projection.'}
-        </div>
-      )}
-      {p?.cappedForBigSpread && hasPick && (
-        <div style={styles.note}>
-          {WALTERS_CFB.bigSpread}+ point line — capped at LEAN (starters sit, garbage time).
-        </div>
-      )}
-      {hasPick && p!.edge! >= WALTERS_CFB.thresholds.checkNews && (
-        <div style={styles.note}>
-          This {p!.edge!.toFixed(1)}-point edge usually means the market knows something the ratings
-          don't — check QB and injury news before betting.
-        </div>
-      )}
-
-      {onSelect && <CardCTA label="Open in Walters Protocol" />}
-    </ClickableCard>
+    <GameRow
+      sport="CFB"
+      away={{ name: away.name, abbr: row.away.abbreviation, id: row.away.teamId, rank: away.rank, score: row.completed ? row.away.points : null }}
+      home={{ name: home.name, abbr: row.home.abbreviation, id: row.home.teamId, rank: home.rank, score: row.completed ? row.home.points : null }}
+      when={[kickoff(row.startDate, row.startTimeTbd), row.venue, row.neutralSite ? 'neutral site' : ''].filter(Boolean).join(', ')}
+      verdict={{ text: verdict, bet: hasPick }}
+      figures={[
+        ...(prefill.marketSpread !== null ? [{ label: 'Book line', value: lineLabel(prefill.marketSpread, homeLabel, awayLabel) }] : []),
+        ...(p ? [{ label: 'True line', value: lineLabel(Math.round(p.trueLine * 10) / 10, homeLabel, awayLabel) }] : []),
+        ...(p?.edge != null ? [{ label: 'Edge, points', value: p.edge.toFixed(1), tone: hasPick ? 'pos' as const : undefined }] : []),
+        ...(p?.pickProbability != null ? [{ label: 'Covers', value: `${p.pickProbability.toFixed(1)}%` }] : []),
+      ]}
+      notes={[
+        factors.length > 0 && `${factors.join(', ')}.`,
+        prefill.notRated.length > 0 && `No power rating for ${prefill.notRated.join(' and ')}, so no projection.`,
+        p?.cappedForBigSpread && hasPick && `${WALTERS_CFB.bigSpread}+ point line, so capped at Lean.`,
+        hasPick && p!.edge! >= WALTERS_CFB.thresholds.checkNews && `A ${p!.edge!.toFixed(1)}-point edge usually means the market knows something. Check QB and injury news before betting.`,
+      ]}
+      cta="Open in Walters"
+      onSelect={onSelect}
+    />
   );
 }
 
-// ---- generic (NBA/NFL/NHL) slate card ---------------------------------------
+// ---- NBA / NFL / NHL slate --------------------------------------------------
 
-function GenericGameCard({
-  game,
-  sport,
-  onSelect,
-  busy,
-}: {
+function GenericGameRow({ game, sport, onSelect, busy }: {
   game: GenericDailyGame;
   sport: SportKey;
   onSelect?: () => void;
@@ -398,119 +307,30 @@ function GenericGameCard({
 }) {
   const isLive = game.status === 'in_progress';
   const isFinal = game.status === 'final';
-  // NHL projects on the total; NBA/NFL project against the spread.
-  const ctaLabel = busy
-    ? 'Loading team stats…'
-    : sport === 'NHL'
-      ? 'Open over/under in Estimator'
-      : 'Open spread in Estimator';
-  const results = gameResults(game);
+  const started = isLive || isFinal;
+  const hasTotal = game.overUnder !== null && game.overUnder !== undefined;
+  const scored = started && game.homeScore !== null && game.awayScore !== null;
+  const pre = (label: string) => (started ? `Closing ${label.toLowerCase()}` : label);
   return (
-    <ClickableCard onSelect={onSelect} busy={busy}>
-      <div style={styles.cardHeader}>
-        <div>
-          <MatchupLine
-            sport={sport}
-            away={{ name: game.awayTeam, abbr: game.awayAbbr, id: game.awayId, logo: game.awayLogo, color: game.awayColor }}
-            home={{ name: game.homeTeam, abbr: game.homeAbbr, id: game.homeId, logo: game.homeLogo, color: game.homeColor }}
-          />
-          <div style={styles.subtle}>
-            {isLive || isFinal ? game.statusDetail : formatTime(game.startTime)}
-          </div>
-        </div>
-        {(isLive || isFinal) && game.homeScore !== null && (
-          <span style={{ ...styles.leanBadge, background: isLive ? '#f59e0b' : '#475569' }}>
-            {game.awayScore} – {game.homeScore}
-          </span>
-        )}
-      </div>
-      <div style={styles.statRow}>
-        {/* Only label a line when there is a number to show. */}
-        {game.overUnder !== null && game.overUnder !== undefined && (
-          <div style={styles.stat}>
-            <div style={styles.statLabel}>{isLive || isFinal ? 'Pre-game O/U' : 'Total (O/U)'}</div>
-            <div style={styles.statValue}>{game.overUnder}</div>
-          </div>
-        )}
-        {!!game.spread && (
-          <div style={styles.stat}>
-            <div style={styles.statLabel}>{game.isMoneyline
-              ? isLive || isFinal ? 'Pre-game ML' : 'Moneyline'
-              : isLive || isFinal ? 'Pre-game spread' : 'Spread'}</div>
-            <div style={styles.statValue}>{game.spread}</div>
-          </div>
-        )}
-        {(game.overUnder === null || game.overUnder === undefined) && !game.spread && !(isLive || isFinal) && (
-          <div style={styles.subtle}>No spread or total posted yet.</div>
-        )}
-        {(isLive || isFinal) && game.homeScore !== null && game.awayScore !== null && (
-          <div style={styles.stat}>
-            <div style={styles.statLabel}>Total pts</div>
-            <div style={styles.statValue}>{game.homeScore + game.awayScore}</div>
-          </div>
-        )}
-      </div>
-
-      {results.length > 0 && (
-        <div style={styles.resultRow}>
-          {!isFinal && <span style={styles.subtle}>Live:</span>}
-          {results.map((r) => (
-            <span key={r.text} style={{ ...styles.resultChip, borderColor: r.color, color: r.color }}>
-              {r.text}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {onSelect && <CardCTA label={ctaLabel} />}
-    </ClickableCard>
-  );
-}
-
-// ---- shared clickable card shell --------------------------------------------
-
-function ClickableCard({
-  onSelect,
-  busy,
-  children,
-}: {
-  onSelect?: () => void;
-  busy?: boolean;
-  children: React.ReactNode;
-}) {
-  const [hover, setHover] = useState(false);
-  if (!onSelect) return <div style={styles.card}>{children}</div>;
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-busy={busy || undefined}
-      onClick={() => { if (!busy) onSelect(); }}
-      onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !busy) {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        ...styles.card,
-        cursor: busy ? 'progress' : 'pointer',
-        ...(hover ? styles.cardHover : {}),
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function CardCTA({ label }: { label: string }) {
-  return (
-    <div style={styles.cardCta}>
-      <span>{label}</span>
-      <span aria-hidden style={{ fontWeight: 800 }}>→</span>
-    </div>
+    <GameRow
+      sport={sport}
+      away={{ name: game.awayTeam, abbr: game.awayAbbr, id: game.awayId, logo: game.awayLogo, color: game.awayColor, score: started ? game.awayScore : null }}
+      home={{ name: game.homeTeam, abbr: game.homeAbbr, id: game.homeId, logo: game.homeLogo, color: game.homeColor, score: started ? game.homeScore : null }}
+      when={started ? game.statusDetail : formatTime(game.startTime)}
+      live={isLive}
+      figures={[
+        // Only label a line when there is a number to show.
+        ...(game.spread ? [{ label: pre(game.isMoneyline ? 'Moneyline' : 'Spread'), value: game.spread }] : []),
+        ...(hasTotal ? [{ label: pre('Total'), value: game.overUnder }] : []),
+        ...(scored ? [{ label: isFinal ? 'Final total' : 'Scored so far', value: game.homeScore! + game.awayScore! }] : []),
+      ]}
+      results={started ? gameResults(game) : undefined}
+      notes={[!hasTotal && !game.spread && !started && 'No spread or total posted yet.']}
+      // NHL projects on the total; NBA/NFL project against the spread.
+      cta={sport === 'NHL' ? 'Price the total' : 'Price the spread'}
+      onSelect={onSelect}
+      busy={busy}
+    />
   );
 }
 
@@ -523,15 +343,15 @@ export default function DailyGamesView({
 }) {
   const [sport, setSport] = useState<SportKey>('NBA');
   const hiddenSports = useHiddenSports();
-  const visibleSports = SPORTS.filter((sp) => !hiddenSports.includes(sp.key));
+  const visibleSports = SPORTS.filter((sp) => !hiddenSports.includes(sp));
 
   // If the admin hides the selected sport, jump to the first one still shown.
   useEffect(() => {
-    if (visibleSports.length && !visibleSports.some((sp) => sp.key === sport)) {
-      setSport(visibleSports[0].key);
+    if (visibleSports.length && !visibleSports.includes(sport)) {
+      setSport(visibleSports[0]);
     }
   }, [hiddenSports]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mlbGames, setMlbGames] = useState<MLBSlateGame[]>([]);
   const [genericGames, setGenericGames] = useState<GenericDailyGame[]>([]);
@@ -618,231 +438,55 @@ export default function DailyGamesView({
 
   useEffect(() => { load(sport); }, [sport, load]);
 
+  const count = sport === 'CFB' ? visibleCfbGames.length : sport === 'MLB' ? mlbGames.length : genericGames.length;
+  const day = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const top25Count = cfbGames.filter((g) => g.isTop25).length;
+
   return (
-    <div className="panel" style={{ maxWidth: 1100 }}>
-      <div style={styles.headerRow}>
-        <div>
-          <h2 style={{ margin: 0 }}>Today's Games</h2>
-          <p style={styles.subtle}>
-            {sport === 'CFB'
-              ? `This week's college football slate${cfbData?.meta?.week ? ` · week ${cfbData.meta.week}` : ''}${
-                  cfbData?.meta?.updatedAt ? ` · updated ${new Date(cfbData.meta.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''
-                }`
-              : new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
-          </p>
+    <div className="stack">
+      <section className="panel" aria-label="Games">
+        <div className="slate-top">
+          <Segmented label="Sport" value={sport} onChange={setSport} options={visibleSports.map((sp) => ({ value: sp, label: <><Icon name={sp} size={18} />{sp}</> }))} />
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => load(sport)} disabled={loading}><Icon name="refresh" size={18} /> {loading ? 'Loading…' : 'Refresh'}</button>
         </div>
-        <button onClick={() => load(sport)} style={styles.refreshBtn} disabled={loading}>
-          {loading ? 'Loading…' : '↻ Refresh'}
-        </button>
-      </div>
 
-      {/* Sport toggle */}
-      <div style={styles.sportToggle}>
-        {visibleSports.map((sp) => (
-          <button
-            key={sp.key}
-            onClick={() => setSport(sp.key)}
-            style={{ ...styles.sportButton, ...(sport === sp.key ? styles.sportButtonActive : {}) }}
-          >
-            <LeagueLogo sport={sp.key} fallback={sp.icon} size={20} /> {sp.label}
-          </button>
-        ))}
-      </div>
-
-      {onSelectGame && (
-        <div style={styles.tapHint} role="note">
-          <span>
-            Tap a game to open it
-            <span style={styles.tapHintSub}>
-              {sport === 'CFB' ? 'in the Walters Protocol' : 'in the Probability Estimator'}
-            </span>
-          </span>
+        <div className="section-head">
+          <h2>{sport === 'CFB' ? `Week${cfbData?.meta?.week ? ` ${cfbData.meta.week}` : ''} slate` : day}</h2>
+          {!loading && !error && count > 0 && <span className="count">{count} {count === 1 ? 'game' : 'games'}</span>}
         </div>
-      )}
+        {sport === 'CFB' && cfbData?.meta?.updatedAt && (
+          <p className="muted">Updated {new Date(cfbData.meta.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+        )}
 
-      {error && (
-        <div style={styles.errorBox}>
-          Couldn't load {sport} games: {error}.
-        </div>
-      )}
+        {sport === 'CFB' && !loading && !error && cfbGames.length > 0 && (
+          <Segmented label="College football filter" value={cfbFilter} onChange={setCfbFilter}
+            options={[{ value: 'top25', label: `Top 25 (${top25Count})` }, { value: 'all', label: `All FBS (${cfbGames.length})` }]} />
+        )}
 
-      {selectError && <div style={styles.errorBox}>{selectError}</div>}
+        {selectError && <p className="alert" role="alert">{selectError}</p>}
 
-      {loading && <div style={styles.loading}>Loading {sport} games…</div>}
-
-      {sport === 'CFB' && !loading && !error && cfbGames.length > 0 && (
-        <div style={styles.filterRow} role="group" aria-label="College football filter">
-          {([['top25', 'Top 25'], ['all', 'All FBS']] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={cfbFilter === key}
-              onClick={() => setCfbFilter(key)}
-              style={{ ...styles.filterButton, ...(cfbFilter === key ? styles.filterButtonActive : {}) }}
-            >
-              {label}
-              <span style={{ opacity: 0.75, fontWeight: 500 }}>
-                {' '}({key === 'top25' ? cfbGames.filter((g) => g.isTop25).length : cfbGames.length})
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {!loading && !error && (
-        <>
-          {sport === 'CFB' ? (
-            cfbGames.length === 0 ? (
-              <div style={styles.empty}>
-                No college football games this week yet.
-              </div>
-            ) : visibleCfbGames.length === 0 ? (
-              <div style={styles.empty}>No Top 25 games left this week.</div>
-            ) : (
-              visibleCfbGames.map((g) => (
-                <CFBGameCard
-                  key={g.row.gameId}
-                  game={g}
-                  onSelect={onSelectGame ? () => handleCfbSelect(g) : undefined}
-                />
-              ))
-            )
-          ) : sport === 'MLB' ? (
-            mlbGames.length === 0 ? (
-              <div style={styles.empty}>
-                No MLB games today.
-              </div>
-            ) : (
-              mlbGames.map((g) => (
-                <MLBGameCard
-                  key={g.id}
-                  game={g}
-                  onSelect={onSelectGame ? () => handleMlbSelect(g) : undefined}
-                />
-              ))
-            )
-          ) : genericGames.length === 0 ? (
-            <div style={styles.empty}>No {sport} games found for today.</div>
+        {loading ? <Loading label={`Loading ${sport} games…`} rows={6} />
+          : error ? (
+            <StateMessage kind="error" title={`${sport} games didn't load`} action={<button type="button" className="btn" onClick={() => load(sport)}><Icon name="refresh" /> Try again</button>}>
+              <p>{error}. You can still price a game by hand in the estimator.</p>
+            </StateMessage>
+          )
+          : count === 0 ? (
+            <StateMessage title={sport === 'CFB' && cfbGames.length > 0 ? 'No Top 25 games left this week' : sport === 'CFB' ? 'No college football this week' : `No ${sport} games today`}
+              action={sport === 'CFB' && cfbGames.length > 0 ? <button type="button" className="btn btn-quiet" onClick={() => setCfbFilter('all')}>Show all FBS games</button> : undefined}>
+              <p>{sport === 'CFB' && cfbGames.length > 0 ? 'The rest of the slate is still on.' : 'Try another sport, or check back tomorrow.'}</p>
+            </StateMessage>
           ) : (
-            genericGames.map((g) => (
-              <GenericGameCard
-                key={g.gameId}
-                game={g}
-                sport={sport}
-                busy={busyGameId === g.gameId}
-                onSelect={onSelectGame ? () => handleGenericSelect(g) : undefined}
-              />
-            ))
+            <ul className="games">
+              {sport === 'CFB'
+                ? visibleCfbGames.map((g) => <CFBGameRow key={g.row.gameId} game={g} onSelect={onSelectGame ? () => handleCfbSelect(g) : undefined} />)
+                : sport === 'MLB'
+                  ? mlbGames.map((g) => <MLBGameRow key={g.id} game={g} onSelect={onSelectGame ? () => handleMlbSelect(g) : undefined} />)
+                  : genericGames.map((g) => <GenericGameRow key={g.gameId} game={g} sport={sport} busy={busyGameId === g.gameId} onSelect={onSelectGame ? () => handleGenericSelect(g) : undefined} />)}
+            </ul>
           )}
-        </>
-      )}
-
-      {sport !== 'MLB' && <p style={styles.disclaimer}>Projections don't factor in injuries.</p>}
+        {sport !== 'MLB' && !loading && count > 0 && <p className="field-hint">Projections don't factor in injuries.</p>}
+      </section>
     </div>
   );
 }
-
-const styles: { [key: string]: React.CSSProperties } = {
-  headerRow: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
-    flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem',
-  },
-  refreshBtn: {
-    background: 'var(--surface-1)', color: 'var(--text-secondary)',
-    border: '1px solid var(--border-subtle)', borderRadius: 10,
-    padding: '0.5rem 0.9rem', cursor: 'pointer', fontWeight: 600,
-  },
-  sportToggle: {
-    display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem',
-  },
-  sportButton: {
-    flex: '1 1 auto', minWidth: 70, background: 'var(--surface-1)',
-    color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)',
-    borderRadius: 12, padding: '0.6rem 0.8rem', cursor: 'pointer', fontWeight: 600,
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
-  },
-  sportButtonActive: {
-    background: 'var(--button-primary)', color: '#fff', borderColor: 'transparent',
-    boxShadow: 'var(--button-glow)',
-  },
-  filterRow: {
-    display: 'flex', gap: '0.5rem', marginTop: '-0.5rem', marginBottom: '1rem',
-  },
-  filterButton: {
-    background: 'var(--surface-1)', color: 'var(--text-secondary)',
-    border: '1px solid var(--border-subtle)', borderRadius: 999,
-    padding: '0.35rem 0.85rem', cursor: 'pointer', fontWeight: 700, fontSize: '0.8rem',
-  },
-  filterButtonActive: {
-    background: 'var(--button-primary)', color: '#fff', border: '1px solid transparent',
-    boxShadow: 'var(--button-glow)',
-  },
-  card: {
-    background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: 16, padding: '1rem 1.1rem', marginBottom: '0.85rem',
-    transition: 'transform 0.12s ease, border-color 0.12s ease, background 0.12s ease',
-  },
-  cardHover: {
-    background: 'rgba(255,255,255,0.07)', borderColor: 'var(--button-primary, rgba(99,102,241,0.6))',
-    transform: 'translateY(-2px)',
-  },
-  cardCta: {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    gap: '0.5rem', marginTop: '0.9rem', paddingTop: '0.7rem',
-    borderTop: '1px solid rgba(255,255,255,0.06)',
-    color: 'var(--button-primary, #818cf8)', fontWeight: 700, fontSize: '0.82rem',
-  },
-  tapHint: {
-    display: 'flex', alignItems: 'center', gap: '0.75rem',
-    margin: '0 0 1rem', padding: '0.85rem 1rem', borderRadius: '14px',
-    background: 'linear-gradient(135deg, rgba(190,242,100,0.18), rgba(52,211,153,0.14))',
-    border: '1.5px solid rgba(190,242,100,0.65)',
-    boxShadow: '0 0 18px rgba(190,242,100,0.25)',
-    color: '#d9f99d', fontSize: '1.05rem', fontWeight: 800, letterSpacing: '0.01em',
-  },
-  tapHintSub: {
-    display: 'block', marginTop: '0.15rem', color: 'var(--text-muted)',
-    fontSize: '0.78rem', fontWeight: 600,
-  },
-  cardHeader: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem',
-  },
-  matchup: { fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' },
-  matchupRow: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem 0.5rem' },
-  matchupSide: { display: 'inline-flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 },
-  matchupSep: { color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' },
-  subtle: { color: 'var(--text-muted)', fontSize: '0.8rem' },
-  leanBadge: {
-    color: '#0b1020', fontWeight: 800, fontSize: '0.8rem', padding: '0.3rem 0.7rem',
-    borderRadius: 999, whiteSpace: 'nowrap',
-  },
-  statRow: {
-    display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(70px, 1fr))',
-    gap: '0.6rem', marginTop: '0.9rem',
-  },
-  stat: { textAlign: 'center' },
-  statLabel: { color: 'var(--text-muted)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' },
-  statValue: { color: 'var(--text-primary)', fontWeight: 700, fontSize: '1.15rem', marginTop: 2 },
-  resultRow: {
-    display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem',
-    marginTop: '0.75rem',
-  },
-  resultChip: {
-    border: '1px solid', borderRadius: '999px', padding: '0.2rem 0.6rem',
-    fontSize: '0.78rem', fontWeight: 700,
-  },
-  starterRow: { marginTop: '0.8rem', paddingTop: '0.6rem', borderTop: '1px solid rgba(255,255,255,0.06)' },
-  note: {
-    marginTop: '0.7rem', color: 'var(--text-muted)', fontSize: '0.8rem',
-    fontStyle: 'italic',
-  },
-  loading: { textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' },
-  empty: { textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' },
-  errorBox: {
-    background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.4)',
-    color: '#fda4af', borderRadius: 12, padding: '0.8rem 1rem', marginBottom: '1rem',
-  },
-  disclaimer: {
-    marginTop: '1.25rem', color: 'var(--text-muted)', fontSize: '0.75rem', lineHeight: 1.5,
-  },
-};

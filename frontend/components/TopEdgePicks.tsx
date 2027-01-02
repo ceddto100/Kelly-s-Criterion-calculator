@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AutoTeamLogo } from './TeamLogo';
+import { Icon, Loading, ResultChip, StateMessage } from './ui';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 const POLL_MS = 30000;
 
-type Result = 'win' | 'loss' | 'push';
+export type Result = 'win' | 'loss' | 'push';
 interface Side { name: string; abbr: string; score: number | null; logo?: string }
 export interface TopPick {
   id: string; sport: string; pick: string; market: string;
@@ -33,33 +34,40 @@ function clock(p: TopPick) {
   return p.statusDetail || 'Awaiting game';
 }
 
-function Badge({ p }: { p: TopPick }) {
-  if (p.result) return <span className={'tp-badge tr-chip tr-' + p.result}>{p.result.toUpperCase()}</span>;
-  if (p.status === 'in_progress') {
-    const g = p.currentGrade;
-    return <span className={'tp-badge tp-live' + (g ? ' tp-' + g : '')}>
-      <i aria-hidden="true" />{g === 'win' ? 'WINNING' : g === 'loss' ? 'LOSING' : g === 'push' ? 'PUSHING' : 'LIVE'}
-    </span>;
-  }
-  return <span className="tp-badge tp-pending">PENDING</span>;
+/** Graded result, or how the bet stands right now while the game is live. */
+export function GradeChip({ result, live, grade }: { result: Result | null; live: boolean; grade: Result | null }) {
+  if (result) return <ResultChip result={result} />;
+  if (live) return <ResultChip result="live">{grade === 'win' ? 'Winning' : grade === 'loss' ? 'Losing' : grade === 'push' ? 'Level' : 'Live'}</ResultChip>;
+  return <ResultChip result="pending" />;
 }
 
-function Row({ side, sport, won }: { side: Side; sport: string; won: boolean }) {
-  return <div className={'tp-team' + (won ? ' tp-leader' : '')}>
-    <AutoTeamLogo sport={sport} name={side.name} abbr={side.abbr} src={side.logo || null} size={22} />
-    <span className="tp-name">{side.name}</span>
-    <strong key={String(side.score)} className="tp-score">{side.score ?? '–'}</strong>
-  </div>;
+/** Away over home with scores; the side in front is set heavier. */
+export function GameLines({ sport, away, home }: { sport: string; away: { name: string; abbr?: string; score: number | null; logo?: string }; home: { name: string; abbr?: string; score: number | null; logo?: string } }) {
+  const scored = away.score !== null && home.score !== null;
+  return (
+    <div className="game-lines">
+      {[away, home].map((s, i) => {
+        const other = i ? away : home;
+        return (
+          <div key={i} className={scored && s.score! > other.score! ? 'is-ahead' : ''}>
+            <AutoTeamLogo sport={sport} name={s.name} abbr={s.abbr || ''} src={s.logo || null} size={22} />
+            <span>{s.name}</span>
+            {s.score !== null && <b className="num">{s.score}</b>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
- * The five highest-edge bets from the latest auto-log run, with live/final
- * scores, the game clock and whether each bet won or lost. Renders `fallback`
- * when there are no auto-logged picks to show.
+ * The highest-edge bets from the latest auto-log run as a start list: one lane
+ * per pick, lane length proportional to its edge, with live and final scores.
  */
-export function TopEdgePicks({ fallback }: { fallback: React.ReactNode }) {
+export function TopEdgePicks() {
   const [data, setData] = useState<TopPicksResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -80,54 +88,62 @@ export function TopEdgePicks({ fallback }: { fallback: React.ReactNode }) {
     const tick = () => { if (document.visibilityState === 'hidden') timer = setTimeout(tick, POLL_MS); else load(); };
     load();
     return () => { active = false; if (timer) clearTimeout(timer); };
-  }, []);
+  }, [attempt]);
 
-  if (!data) return failed ? <>{fallback}</> : <div className="top-picks" aria-busy="true"><p className="tp-note">Loading top picks…</p></div>;
-  if (!data.picks.length) return <>{fallback}</>;
+  if (!data) {
+    return (
+      <section className="panel" aria-busy={!failed}>
+        <h2>Biggest edges</h2>
+        {failed
+          ? <StateMessage kind="error" title="The picks didn't load" action={<button type="button" className="btn btn-quiet" onClick={() => { setFailed(false); setAttempt(a => a + 1); }}><Icon name="refresh" /> Try again</button>} />
+          : <Loading label="Loading top picks…" rows={5} />}
+      </section>
+    );
+  }
+  if (!data.picks.length) {
+    return <section className="panel"><h2>Biggest edges</h2><StateMessage title="No bets on the board"><p>Nothing has cleared its break-even price yet. The next run fills this in.</p></StateMessage></section>;
+  }
 
   const settled = data.picks.filter(p => p.result);
   const wins = settled.filter(p => p.result === 'win').length;
   const losses = settled.filter(p => p.result === 'loss').length;
   const pushes = settled.length - wins - losses;
   const liveCount = data.picks.filter(p => !p.result && p.status === 'in_progress').length;
-  const isToday = !!data.day && new Date(data.day + 'T12:00:00').toDateString() === new Date().toDateString();
-  const dayLabel = data.day
-    ? new Date(data.day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-    : '';
+  const day = data.day ? new Date(data.day + 'T12:00:00') : null;
+  const isToday = !!day && day.toDateString() === new Date().toDateString();
+  const dayLabel = day ? day.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : '';
+  const maxEdge = Math.max(1, ...data.picks.map(p => p.edge ?? 0));
 
-  return <div className="top-picks">
-    <div className="panel-heading">
-      <span className="eyebrow"><span className="signal-dot" aria-hidden="true" /> TOP {data.picks.length} EDGES{dayLabel ? ` · ${dayLabel.toUpperCase()}` : ''}</span>
-      <span className="result-tag">{liveCount ? `${liveCount} LIVE` : settled.length ? `${wins}-${losses}${pushes ? `-${pushes}` : ''}` : 'AUTO-LOGGED'}</span>
-    </div>
-    <h3 className="tp-title">{isToday ? "Today's" : 'Latest'} sharpest reads.</h3>
-    <p className="tp-note">Biggest edges from {isToday ? "today's" : 'the latest'} auto-logged bets, live.</p>
-    <ul className="tp-list">
-      {data.picks.map(p => {
-        const scored = p.home.score !== null && p.away.score !== null;
-        return <li key={p.id} className={'tp-card' + (p.result ? ' tp-done tp-' + p.result : '')}>
-          <div className="tp-head">
-            <span className="tp-sport">{p.sport}</span>
-            <span className="tp-pick">{p.pick}</span>
-            <Badge p={p} />
-          </div>
-          <div className="tp-board">
-            <div className="tp-teams">
-              <Row side={p.away} sport={p.sport} won={scored && (p.away.score as number) > (p.home.score as number)} />
-              <Row side={p.home} sport={p.sport} won={scored && (p.home.score as number) > (p.away.score as number)} />
+  return (
+    <section className="panel" aria-label="Biggest edges">
+      <div className="section-head">
+        <div>
+          <h2>{isToday ? "Today's" : 'Latest'} biggest edges</h2>
+          <p className="muted">{dayLabel}{dayLabel ? '. ' : ''}{liveCount ? `${liveCount} live now.` : settled.length ? `Went ${wins}-${losses}${pushes ? `-${pushes}` : ''}.` : 'Logged automatically, graded from final scores.'}</p>
+        </div>
+      </div>
+      <ol className="startlist">
+        {data.picks.map((p, i) => (
+          <li key={p.id}>
+            <span className="startlist-n num" aria-hidden="true">{i + 1}</span>
+            <div className="startlist-pick"><strong>{p.pick}</strong><span><Icon name={p.sport} size={16} /> {p.sport}, {clock(p)}</span></div>
+            <GameLines sport={p.sport} away={p.away} home={p.home} />
+            <div className="startlist-edge">
+              {p.edge !== null && <>
+                <b className={`num ${p.edge > 0 ? 'pos' : 'neg'}`}>{p.edge > 0 ? '+' : ''}{p.edge.toFixed(1)}%</b>
+                <span className="startlist-lane" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.max(0, p.edge) / maxEdge * 100)}%` }} /></span>
+              </>}
+              <small>{p.probability !== null ? `edge at ${p.probability.toFixed(1)}% to win` : 'edge'}</small>
             </div>
-            <div className={'tp-clock' + (p.status === 'in_progress' ? ' tp-clock-live' : '')}>{clock(p)}</div>
-          </div>
-          <div className="tp-meta">
-            {p.edge !== null && <span>Edge <b>{p.edge > 0 ? '+' : ''}{p.edge.toFixed(1)}%</b></span>}
-            {p.probability !== null && <span>Model <b>{p.probability.toFixed(1)}%</b></span>}
-            <span>{p.profit !== null ? <>Result <b className={p.profit > 0 ? 'tr-pos' : p.profit < 0 ? 'tr-neg' : ''}>{money(p.profit)}</b></> : <>Stake <b>{money(p.stake).replace('+', '')}</b></>}</span>
-          </div>
-        </li>;
-      })}
-    </ul>
-    <p className="tp-foot">Graded from final scores.</p>
-  </div>;
+            <div className="startlist-end">
+              <GradeChip result={p.result} live={p.status === 'in_progress'} grade={p.currentGrade} />
+              <span>{p.profit !== null ? <b className={`num ${p.profit > 0 ? 'pos' : p.profit < 0 ? 'neg' : ''}`}>{money(p.profit)}</b> : <><b className="num">{money(p.stake).replace('+', '')}</b> stake</>}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 export default TopEdgePicks;

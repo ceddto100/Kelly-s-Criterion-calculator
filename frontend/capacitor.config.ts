@@ -22,20 +22,20 @@ const config: CapacitorConfig = {
       launchShowDuration: 2000,
       launchAutoHide: true,
       launchFadeOutDuration: 500,
-      backgroundColor: '#050510',
+      backgroundColor: '#7cc8f0',
       androidScaleType: 'CENTER_CROP',
       showSpinner: true,
-      spinnerColor: '#8b5cf6',
+      spinnerColor: '#101820',
       splashFullScreen: true,
       splashImmersive: true,
     },
     StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#050510',
+      style: 'LIGHT',
+      backgroundColor: '#7cc8f0',
     },
     Keyboard: {
       resize: 'body',
-      style: 'DARK',
+      style: 'LIGHT',
       resizeOnFullScreen: true,
     },
     Haptics: {
@@ -44,7 +44,7 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
-    backgroundColor: '#050510',
+    backgroundColor: '#7cc8f0',
     buildOptions: {
       keystorePath: 'release-key.jks',
       keystoreAlias: 'betgistics',

@@ -3,14 +3,15 @@ import { TrackRecordPanel } from './TrackRecordPanel';
 import { TopEdgePicks } from './TopEdgePicks';
 import { ModelLeans } from './ModelLeans';
 import { AnimatedNumber } from './AnimatedNumber';
+import { Bib, Disclosure, Field, Icon, Loading, Segmented, SplitLane, StateMessage } from './ui';
 import { useHiddenSports } from '../utils/sportVisibility';
 import { loadCatalog, predictFromCatalog, type Catalog, type Prediction, type PredictionSport } from '../../mcp-server/src/utils/predictionCore';
 
-const SPORTS: {key: PredictionSport; name: string; mark: string; tag: string}[] = [
-  {key:'NBA',name:'Basketball',mark:'◉',tag:'Own the court'},
-  {key:'NFL',name:'Football',mark:'◈',tag:'Read the field'},
-  {key:'MLB',name:'Baseball',mark:'◇',tag:'See the matchup'},
-  {key:'NHL',name:'Hockey',mark:'◎',tag:'Find the angle'},
+const SPORTS: {key: PredictionSport; name: string}[] = [
+  {key:'NBA',name:'Basketball'},
+  {key:'NFL',name:'Football'},
+  {key:'MLB',name:'Baseball'},
+  {key:'NHL',name:'Hockey'},
 ];
 const cache = new Map<PredictionSport, {time:number; promise:Promise<Catalog>}>();
 function catalogFor(sport: PredictionSport, refresh = false) {
@@ -25,31 +26,20 @@ function catalogFor(sport: PredictionSport, refresh = false) {
 }
 
 const METHOD_STEPS = [
-  {n:'01',title:'Project',body:'Season stats run through a sport-specific model.'},
-  {n:'02',title:'Compare',body:'Model vs. the sportsbook line. No edge, no bet.'},
-  {n:'03',title:'Size',body:'Kelly sets the stake. The AI Analyst explains it.'},
-  {n:'04',title:'Track',body:'Log the bet and watch the results add up.'},
+  {title:'Project',body:'Season stats run through a model built for that sport.'},
+  {title:'Compare',body:'Bet only when the model beats the odds. Otherwise, pass.'},
+  {title:'Size',body:'Kelly stakes more on a big edge and less on a thin one.'},
+  {title:'Track',body:'Log every bet. Judge yourself over hundreds, not one weekend.'},
 ];
-
-function FounderTrackRecord() {
-  return <TrackRecordPanel
-    endpoint="/api/track-record"
-    title="Founder's Track Record"
-    tag="REAL BETS"
-    explain="The founder's own bets, graded from final scores. Restarted Dec 19, 2026 with the updated model."
-  />;
-}
-
-const initials=(name:string)=>name.split(' ').map(w=>w[0]).slice(-2).join('');
 
 /** Shows its content blurred, with a sign-in prompt, to signed-out visitors. */
 function SignInBlur({locked,label,onSignIn,children}:{locked:boolean;label:string;onSignIn?:()=>void;children:React.ReactNode}) {
-  // inert keeps the blurred links and buttons out of the tab order (set via ref: React 18 has no inert prop).
+  // inert keeps the blurred links and buttons out of the tab order (set via ref: not every React 19 rc typing has the prop).
   const hide=React.useCallback((el:HTMLDivElement|null)=>{if(el) el.setAttribute('inert','');},[]);
   if(!locked) return <>{children}</>;
-  return <div className="signin-blur">
-    <div className="signin-blur-content" aria-hidden="true" ref={hide}>{children}</div>
-    <div className="signin-blur-overlay"><span className="eyebrow">MEMBERS ONLY</span><strong>Sign in to see {label}</strong><button type="button" className="signin-blur-btn" onClick={onSignIn}>Sign in — it's free</button></div>
+  return <div className="locked">
+    <div className="locked-content" aria-hidden="true" ref={hide}>{children}</div>
+    <div className="locked-note"><Icon name="lock" size={28}/><strong>Sign in to see {label}</strong><button type="button" className="btn" onClick={onSignIn}>Sign in with Google</button><span>Free, no card needed.</span></div>
   </div>;
 }
 
@@ -82,51 +72,89 @@ export default function PredictionHub({isAuthenticated=false,authLoading=false,o
     catch(e){setPrediction(null);setError(e instanceof Error?e.message:'Could not project this matchup');}
   }
   const change=()=>{setPrediction(null);setError('');};
-  return <div className="prediction-hub" data-sport={sport}>
-    <section className="prediction-hero">
-      <div className="hero-copy"><span className="eyebrow"><span className="signal-dot"/> THE MATCHUP LAB</span>
-        <h2>Bet with a method.<br/><em>Not a hunch.</em></h2>
-        <p>Stats-driven projections, compared to the line and sized with Kelly. Bet only when the numbers show an edge.</p>
-        <a className="hero-link" href="#matchup-builder">Build a matchup <span aria-hidden="true">↗</span></a>
+  const isSpread=sport==='NBA'||sport==='NFL';
+  const winnerPct=prediction?.homeWinProbability!==undefined&&prediction.awayWinProbability!==undefined
+    ? Math.max(prediction.homeWinProbability,prediction.awayWinProbability) : undefined;
+  // The bib carries the one number the scoreboard doesn't already show: the
+  // probability at the entered line, or the win probability, margin or total.
+  const pctText=(n:number)=>n.toFixed(1)+'%';
+  const bibIsLine=line.trim()!==''&&prediction?.probability!==undefined;
+  const bib=!prediction ? null
+    : bibIsLine ? {label:prediction.probabilityLabel,value:prediction.probability!,format:pctText}
+    : winnerPct!==undefined&&prediction.homeScore!==undefined ? {label:`${prediction.projectedWinner} to win`,value:winnerPct,format:pctText}
+    : prediction.margin!==undefined ? {label:`${prediction.projectedWinner} by`,value:Math.abs(prediction.margin),format:(n:number)=>n.toFixed(1)}
+    : prediction.total!==undefined ? {label:'Projected total',value:prediction.total,format:(n:number)=>n.toFixed(1)} : null;
+  return <div className="stack hub">
+    <section className="panel builder" aria-label="Build a matchup">
+      <div className="builder-top">
+        <Segmented label="Choose sport" value={sport} onChange={setSport} options={visibleSports.map(s=>({value:s.key,title:s.name,label:<><Icon name={s.key} size={18}/>{s.key}</>}))}/>
+        <p className="builder-snap">
+          <span>{loading?'Loading stats…':catalog?.updatedAt?`Season stats from ${new Date(catalog.updatedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}`:'Stats date unavailable'}</span>
+          <button type="button" className="link-btn" onClick={()=>setRevision(v=>v+1)} disabled={loading}><Icon name="refresh" size={16}/> Refresh</button>
+        </p>
       </div>
-      <div className="court-art" aria-hidden="true"><div className="court-lines"/><span className="court-word">FIND<br/>THE<br/><b>EDGE.</b></span><span className="court-caption">BETGISTICS / THE METHOD</span></div>
-    </section>
-    <section className="method-steps" aria-label="The Betgistics method">{METHOD_STEPS.map(s=><article key={s.n}><span className="tile-index">STEP {s.n}</span><h4>{s.title}</h4><p>{s.body}</p></article>)}</section>
-    <div className="sport-tabs" role="group" aria-label="Choose sport">{visibleSports.map(s=><button key={s.key} type="button" aria-pressed={sport===s.key} className={sport===s.key?'selected':''} onClick={()=>setSport(s.key)}><span className="sport-mark" aria-hidden="true">{s.mark}</span><span><strong>{s.key}</strong><small>{s.name}</small></span><span className="sport-arrow" aria-hidden="true">↗</span></button>)}</div>
-    <div className="board-title"><div><span className="eyebrow">BUILD ANY MATCHUP</span><h3>{SPORTS.find(s=>s.key===sport)?.tag}.</h3></div><button className="snapshot-refresh" onClick={()=>setRevision(v=>v+1)} disabled={loading}>{loading?'Loading snapshot…':'↻ Refresh stats'}</button></div>
-    <div className="prediction-workspace">
-      <form id="matchup-builder" className="matchup-builder" onSubmit={calculate}>
-        <div className="panel-heading"><span className="eyebrow">BUILD A PREDICTION</span><span className="league-badge">{sport}</span></div>
-        <label htmlFor="prediction-away">Away team</label>
-        <select id="prediction-away" value={away} disabled={loading} required onChange={e=>{setAway(e.target.value);change();}}><option value="">Choose an away team</option>{catalog?.teams.map(t=><option key={t.abbreviation} value={t.abbreviation} disabled={t.abbreviation===home}>{t.team}</option>)}</select>
-        <div className="versus-divider"><span/><button type="button" aria-label="Swap home and away teams" onClick={()=>{setHome(away);setAway(home);change();}}>⇅</button><span/></div>
-        <label htmlFor="prediction-home">Home team</label>
-        <select id="prediction-home" value={home} disabled={loading} required onChange={e=>{setHome(e.target.value);change();}}><option value="">Choose a home team</option>{catalog?.teams.map(t=><option key={t.abbreviation} value={t.abbreviation} disabled={t.abbreviation===away}>{t.team}</option>)}</select>
-        <details className="line-options"><summary>Compare with a line <span>Optional</span></summary><label htmlFor="prediction-line">{sport==='NBA'||sport==='NFL'?'Home-team spread':'Game total'}</label><input id="prediction-line" type="number" step="0.5" value={line} onChange={e=>{setLine(e.target.value);change();}} placeholder={sport==='NBA'||sport==='NFL'?'e.g. -3.5':'e.g. 6.5'}/><small>{sport==='NBA'||sport==='NFL'?'Negative means the home team gives points.':'Use the total you want to compare against.'}</small></details>
-        <button className="project-button" disabled={loading||!home||!away}>Reveal prediction <span aria-hidden="true">↗</span></button>
-        {error&&<p className="prediction-error" role="alert">{error}</p>}
-        <p className="snapshot-note">Snapshot: {catalog?.updatedAt ? new Date(catalog.updatedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Date unavailable'}<br/>Season statistics</p>
+
+      <form id="matchup-builder" className="matchup" onSubmit={calculate}>
+        <Field label="Away team" htmlFor="prediction-away">
+          <select id="prediction-away" className="input input-lg" value={away} disabled={loading||!catalog} required onChange={e=>{setAway(e.target.value);change();}}><option value="">{loading?'Loading teams…':'Choose away'}</option>{catalog?.teams.map(t=><option key={t.abbreviation} value={t.abbreviation} disabled={t.abbreviation===home}>{t.team}</option>)}</select>
+        </Field>
+        <button type="button" className="icon-btn matchup-swap" aria-label="Swap home and away teams" onClick={()=>{setHome(away);setAway(home);change();}}><Icon name="swap"/></button>
+        <Field label="Home team" htmlFor="prediction-home">
+          <select id="prediction-home" className="input input-lg" value={home} disabled={loading||!catalog} required onChange={e=>{setHome(e.target.value);change();}}><option value="">{loading?'Loading teams…':'Choose home'}</option>{catalog?.teams.map(t=><option key={t.abbreviation} value={t.abbreviation} disabled={t.abbreviation===away}>{t.team}</option>)}</select>
+        </Field>
+        <Field label={isSpread?'Home spread (optional)':'Game total (optional)'} htmlFor="prediction-line" className="matchup-line">
+          <input id="prediction-line" className="input num input-lg" type="number" step="0.5" value={line} onChange={e=>{setLine(e.target.value);change();}} placeholder={isSpread?'-3.5':'6.5'} title={isSpread?'Negative means the home team gives points.':'The total you want to compare against.'}/>
+        </Field>
+        <button type="submit" className="btn matchup-go" disabled={loading||!home||!away}>Predict <Icon name="arrow"/></button>
       </form>
-      <section className={'prediction-outcome '+(prediction?'has-result':'')} aria-label="Prediction result" aria-live="polite">
-        {prediction ? <>
-          <div className="panel-heading"><span className="eyebrow">THE MODEL'S READ</span><span className="result-tag">PROJECTION</span></div>
-          <div className="matchup-faceoff"><div><span className="team-monogram away">{initials(prediction.away)}</span><strong>{prediction.away}</strong><small>AWAY</small></div><span className="vs">VS</span><div><span className="team-monogram home">{initials(prediction.home)}</span><strong>{prediction.home}</strong><small>HOME</small></div></div>
-          <h3 className="outcome-headline">{prediction.headline}</h3><p>{prediction.summary}</p>
-          {prediction.homeScore!==undefined&&<div className="score-strip"><div><small>Away projected</small><strong>{prediction.awayScore?.toFixed(1)}</strong></div><div><small>Home projected</small><strong>{prediction.homeScore.toFixed(1)}</strong></div><div><small>Total</small><strong>{prediction.total?.toFixed(1)}</strong></div></div>}
-          {prediction.homeWinProbability!==undefined&&prediction.awayWinProbability!==undefined&&(()=>{
-            // Projected winner first, so the headline team and the first
-            // probability always match (and that number is always >= 50%).
-            const homeFirst=prediction.projectedWinner===prediction.home;
-            const rows=homeFirst?[[prediction.home,prediction.homeWinProbability],[prediction.away,prediction.awayWinProbability]]:[[prediction.away,prediction.awayWinProbability],[prediction.home,prediction.homeWinProbability]];
-            return <div className="probability-read"><div><span>Win probability · {rows[0][0]}</span><strong><AnimatedNumber value={rows[0][1] as number} format={n=>n.toFixed(1)+'%'}/></strong></div><div className="probability-track" aria-hidden="true"><span style={{width:rows[0][1]+'%'}}/></div><small>{rows[1][0]}: {(rows[1][1] as number).toFixed(1)}%</small></div>;
-          })()}
-          {prediction.probability!==undefined&&(prediction.homeWinProbability===undefined||line.trim()!=='')&&<div className="probability-read"><div><span>{prediction.probabilityLabel}</span><strong><AnimatedNumber value={prediction.probability} format={n=>n.toFixed(1)+'%'}/></strong></div><div className="probability-track" aria-hidden="true"><span style={{width:prediction.probability+'%'}}/></div>{!!prediction.pushProbability&&<small>Push at this line: {prediction.pushProbability.toFixed(1)}%</small>}{prediction.modelProbability!==undefined&&Math.abs(prediction.modelProbability-prediction.probability)>=0.1&&<small>Model alone: {prediction.modelProbability.toFixed(1)}%; blended toward the market for this sport.</small>}</div>}
-          <details className="model-details"><summary>Why this prediction?</summary><ul>{prediction.drivers.map(d=><li key={d}>{d}</li>)}</ul><p>{prediction.warnings.join(' ')}</p><details><summary>View source statistics</summary><pre>{JSON.stringify(prediction.inputs,(_k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v,2)}</pre></details></details>
-        </> : <SignInBlur locked={locked} label="today's top picks" onSignIn={onSignIn}><TopEdgePicks fallback={<div className="prediction-empty"><span className="empty-orbit" aria-hidden="true">↗</span><span className="eyebrow">BUILD A MATCHUP</span><h3>Pick two teams.</h3><p>See the projected score, win probability and why.</p><div className="empty-steps"><span>Select teams</span><i>→</i><span>See the projection</span><i>→</i><span>Explore why</span></div></div>}/></SignInBlur>}
-      </section>
-    </div>
+      {error&&(catalog
+        ? <p className="alert" role="alert">{error}</p>
+        : <StateMessage kind="error" title="Stats didn't load" action={<button type="button" className="btn btn-quiet" onClick={()=>setRevision(v=>v+1)}><Icon name="refresh"/> Try again</button>}><p>{error}</p></StateMessage>)}
+
+      <div className="prediction" aria-label="Prediction result" aria-live="polite">
+        {prediction ? <div className="prediction-in">
+          <div className="scoreboard">
+            {([['Away',prediction.away,prediction.awayScore,prediction.awayWinProbability],['Home',prediction.home,prediction.homeScore,prediction.homeWinProbability]] as const).map(([side,team,score,prob])=>
+              <div key={side} className={prediction.projectedWinner===team?'is-winner':''}>
+                <span>{team}<small>{side}</small></span>
+                {score!==undefined&&<b className="num">{score.toFixed(1)}</b>}
+                {prob!==undefined&&score===undefined&&<b className="num">{prob.toFixed(1)}%</b>}
+              </div>)}
+          </div>
+          <div className="prediction-read">
+            <h2>{prediction.headline}</h2>
+            <p>{prediction.summary}</p>
+            {bib&&<Bib className="prediction-bib" label={bib.label} value={<AnimatedNumber value={bib.value} format={bib.format}/>} note={prediction.total!==undefined&&bib.label!=='Projected total'?`Projected total ${prediction.total.toFixed(1)}`:undefined}/>}
+          </div>
+          <div className="prediction-more">
+            {winnerPct!==undefined&&prediction.homeScore!==undefined&&<SplitLane left={prediction.awayWinProbability!} right={prediction.homeWinProbability!} leftLabel={prediction.away} rightLabel={prediction.home}/>}
+            {bibIsLine&&(!!prediction.pushProbability||(prediction.modelProbability!==undefined&&Math.abs(prediction.modelProbability-prediction.probability!)>=0.1))&&<div className="line-read">
+              {!!prediction.pushProbability&&<p className="field-hint">Push at this line: {prediction.pushProbability.toFixed(1)}%</p>}
+              {prediction.modelProbability!==undefined&&Math.abs(prediction.modelProbability-prediction.probability!)>=0.1&&<p className="field-hint">Model alone: {prediction.modelProbability.toFixed(1)}%, blended toward the market for this sport.</p>}
+            </div>}
+            <Disclosure summary="Why this prediction?">
+              <ul className="plain-list">{prediction.drivers.map(d=><li key={d}>{d}</li>)}</ul>
+              <p>{prediction.warnings.join(' ')}</p>
+              <Disclosure summary="View source statistics"><pre tabIndex={0}>{JSON.stringify(prediction.inputs,(_k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v,2)}</pre></Disclosure>
+            </Disclosure>
+          </div>
+        </div>
+        : loading ? <Loading label={`Loading ${sport} teams…`} rows={2}/>
+        : catalog&&!error&&<p className="muted">{home&&away?'Ready. Press Predict.':'Choose two teams for a projected score, a win probability and the reasons behind them.'}</p>}
+      </div>
+    </section>
+
+    <SignInBlur locked={locked} label="today's top picks" onSignIn={onSignIn}><TopEdgePicks/></SignInBlur>
+    <TrackRecordPanel
+      endpoint="/api/track-record"
+      title="The founder's record"
+      explain="Real bets with real money, graded from final scores. Restarted Dec 19, 2026 with the updated model."
+    />
     <SignInBlur locked={locked} label="the model's leans" onSignIn={onSignIn}><ModelLeans/></SignInBlur>
-    <FounderTrackRecord/>
-    <section className="insight-tiles" aria-label="Betting with discipline"><article><span className="tile-index">THE EDGE</span><h4>Only bet the gap.</h4><p>Bet when the model's probability beats the implied odds. Otherwise, pass.</p></article><article><span className="tile-index">THE BANKROLL</span><h4>Stake like a pro.</h4><p>Kelly bets more on bigger edges and less on thin ones.</p></article><article><span className="tile-index">THE LONG GAME</span><h4>Track everything.</h4><p>Log every bet. Judge results over hundreds, not one weekend.</p></article></section>
+
+    <section className="method" aria-label="The Betgistics method">
+      <h2>How it works</h2>
+      <ol>{METHOD_STEPS.map((s,i)=><li key={s.title}><b className="num" aria-hidden="true">{i+1}</b><h3>{s.title}</h3><p>{s.body}</p></li>)}</ol>
+    </section>
   </div>;
 }

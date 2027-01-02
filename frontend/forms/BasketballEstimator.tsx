@@ -1,4 +1,5 @@
 import React from "react";
+import { BoxScore, type BoxRow } from "../components/ui";
 
 export type BasketballStats = {
   teamPointsFor: string;
@@ -26,154 +27,17 @@ type Props = {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
+const ROWS: BoxRow[] = [
+  { label: "Points per game", a: "teamPointsFor", b: "opponentPointsFor", placeholder: ["115.3", "112.1"], better: "high" },
+  { label: "Points allowed", a: "teamPointsAgainst", b: "opponentPointsAgainst", placeholder: ["110.8", "114.5"], better: "low" },
+  { label: "Field goal %", a: "teamFgPct", b: "opponentFgPct", placeholder: ["48.7", "46.5"], better: "high" },
+  { label: "Rebound margin", a: "teamReboundMargin", b: "opponentReboundMargin", placeholder: ["3.5", "-1.2"], better: "high" },
+  { label: "Turnover margin", a: "teamTurnoverMargin", b: "opponentTurnoverMargin", placeholder: ["2.1", "-0.8"], better: "high" },
+  { label: "Pace", note: "possessions per game", a: "teamPace", b: "opponentPace", placeholder: ["100.5", "98.2"] },
+  { label: "3-point %", a: "team3PPct", b: "opponent3PPct", placeholder: ["36.5", "35.0"], better: "high" },
+  { label: "3-point rate", note: "3PA / FGA, e.g. 0.40", a: "team3PRate", b: "opponent3PRate", placeholder: ["0.40", "0.38"] },
+];
+
 export default function BasketballEstimator({ stats, onChange }: Props) {
-  const InputWithTeamLabel = ({
-    name,
-    value,
-    placeholder,
-    teamName
-  }: {
-    name: string;
-    value: string;
-    placeholder: string;
-    teamName?: string;
-  }) => (
-    <div style={{ position: 'relative' }}>
-      <input
-        name={name}
-        type="number"
-        className="input-field"
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        style={teamName ? { paddingTop: '1.5rem' } : {}}
-      />
-      {teamName && (
-        <span className="team-name-label">
-          {teamName}
-        </span>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="stats-grid">
-      <h4 className="grid-header">Metric</h4>
-      <h4 className="grid-header">Your Team</h4>
-      <h4 className="grid-header">Opponent</h4>
-
-      <span>Points per game (your team first)</span>
-      <InputWithTeamLabel
-        name="teamPointsFor"
-        value={stats.teamPointsFor}
-        placeholder="115.3"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentPointsFor"
-        value={stats.opponentPointsFor}
-        placeholder="112.1"
-        teamName={stats.teamBName}
-      />
-
-      <span>Points Allowed</span>
-      <InputWithTeamLabel
-        name="teamPointsAgainst"
-        value={stats.teamPointsAgainst}
-        placeholder="110.8"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentPointsAgainst"
-        value={stats.opponentPointsAgainst}
-        placeholder="114.5"
-        teamName={stats.teamBName}
-      />
-
-      <span>Field Goal %</span>
-      <InputWithTeamLabel
-        name="teamFgPct"
-        value={stats.teamFgPct}
-        placeholder="48.7"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentFgPct"
-        value={stats.opponentFgPct}
-        placeholder="46.5"
-        teamName={stats.teamBName}
-      />
-
-      <span>Rebound Margin</span>
-      <InputWithTeamLabel
-        name="teamReboundMargin"
-        value={stats.teamReboundMargin}
-        placeholder="3.5"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentReboundMargin"
-        value={stats.opponentReboundMargin}
-        placeholder="-1.2"
-        teamName={stats.teamBName}
-      />
-
-      <span>Turnover Margin</span>
-      <InputWithTeamLabel
-        name="teamTurnoverMargin"
-        value={stats.teamTurnoverMargin}
-        placeholder="2.1"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentTurnoverMargin"
-        value={stats.opponentTurnoverMargin}
-        placeholder="-0.8"
-        teamName={stats.teamBName}
-      />
-
-      <span>Pace (Poss/Game)</span>
-      <InputWithTeamLabel
-        name="teamPace"
-        value={stats.teamPace}
-        placeholder="100.5"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponentPace"
-        value={stats.opponentPace}
-        placeholder="98.2"
-        teamName={stats.teamBName}
-      />
-
-      <span>3PT %</span>
-      <InputWithTeamLabel
-        name="team3PPct"
-        value={stats.team3PPct}
-        placeholder="36.5"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponent3PPct"
-        value={stats.opponent3PPct}
-        placeholder="35.0"
-        teamName={stats.teamBName}
-      />
-
-      <span>3PT Rate (3PA/FGA)</span>
-      <InputWithTeamLabel
-        name="team3PRate"
-        value={stats.team3PRate}
-        placeholder="0.40"
-        teamName={stats.teamAName}
-      />
-      <InputWithTeamLabel
-        name="opponent3PRate"
-        value={stats.opponent3PRate}
-        placeholder="0.38"
-        teamName={stats.teamBName}
-      />
-    </div>
-  );
+  return <BoxScore rows={ROWS} values={stats} onChange={onChange} teamA={stats.teamAName} teamB={stats.teamBName} fallbackA="Your team" fallbackB="Opponent" />;
 }
-

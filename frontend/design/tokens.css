@@ -1,0 +1,48 @@
+/* Lane: colour and type tokens. Each kit (data-theme) swaps the field, the bib
+   and the paper; everything else is derived or shared. */
+:root {
+  --field: #7cc8f0;
+  --on-field: #0c151d;
+  --lane: #97d5f5;
+  --bib: #ffd60a;
+  --on-bib: #14140a;
+  --paper: #e9f1f5;
+  --panel: #ffffff;
+  --sunk: #eef4f7;
+  --ink: #101820;
+  --ink-2: #43515e;
+  --rule: #c9d5dd;
+  --track: #d5e0e7;
+  --edge: #71818d;
+  --pos: #0b7a43;
+  --neg: #b3261e;
+  --pos-wash: #d9f0e3;
+  --neg-wash: #f9dfdc;
+  --stand: #101820;
+  --on-stand: #ffffff;
+  --focus: #1450d2;
+
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --wide: 125%;
+  --tight: 75%;
+  --radius: 6px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --page: 1240px;
+  --bar-h: 64px;
+  --tabbar-h: 64px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  color-scheme: light;
+}
+[data-theme='deep-sea'] { --field: #4fd0bd; --lane: #72dccc; --bib: #ffa23e; --paper: #e8f3f0; --sunk: #eef6f4; --rule: #c6d7d2; --track: #d2e1dd; }
+[data-theme='crimson'] { --field: #ff8469; --lane: #ff9c85; --bib: #ffe45c; --paper: #f6eeec; --sunk: #f8f2f0; --rule: #dfd0cc; --track: #e8dad6; --edge: #8a7974; }
+[data-theme='gamma'] { --field: #74cf6b; --lane: #90da89; --paper: #ecf3ea; --sunk: #f1f6ef; --rule: #cbd8c8; --track: #d8e3d5; }
+[data-theme='gold-mouth'] { --field: #ffcc1f; --lane: #ffd84f; --bib: #8fd6f7; --on-bib: #0c151d; --paper: #f4f3ec; --sunk: #f7f6f0; --rule: #d9d6c6; --track: #e3e0d2; --edge: #82806f; }
+[data-theme='matrix'] {
+  --field: #14553a; --on-field: #ffffff; --lane: #1c6748;
+  --paper: #0e1512; --panel: #18221d; --sunk: #111a16;
+  --ink: #f1f6f3; --ink-2: #aebdb4; --rule: #2e3d35; --track: #33443b; --edge: #75887d;
+  --pos: #5fd695; --neg: #ff8f84; --pos-wash: #17402b; --neg-wash: #4a211d;
+  --stand: #070c0a; --focus: #ffd60a;
+  color-scheme: dark;
+}
