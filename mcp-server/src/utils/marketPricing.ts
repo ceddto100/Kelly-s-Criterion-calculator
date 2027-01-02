@@ -2,8 +2,8 @@
  * Market-aware pricing shared by the daily pick pipeline and the MCP tools.
  *
  * Every side is priced at its own price (the book's when known), with pushes
- * excluded, and the model may only move the market's fair probability by the
- * sport's `marketTrust`. See docs/PREDICTION_MODEL.md for the backtests.
+ * excluded. Bets are priced on the model's own probability. See
+ * docs/PREDICTION_MODEL.md for the backtests.
  */
 import {
   fairImpliedPct,
@@ -43,7 +43,7 @@ export function nhlAnchoredOver(
   line: number,
   projection: { overProbability: number; underProbability: number },
   leagueGoalsPerTeam: number = NHL_CONFIG.leagueGoalsPerTeam,
-  trust: number = NHL_CONFIG.marketTrust
+  trust: number = NHL_CONFIG.pricingTrust
 ) {
   const modelOver = noPushProbability(projection.overProbability, projection.underProbability);
   const pricesFromBook = prices.overOdds !== undefined && prices.underOdds !== undefined;

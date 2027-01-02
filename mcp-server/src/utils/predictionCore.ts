@@ -98,9 +98,9 @@ export function predictFromCatalog(catalog: Catalog, request: PredictionRequest)
   const warnings = [catalog.sport === 'MLB'
     ? 'MLB probabilities have not yet been recalibrated against historical outcomes or closing lines.'
     : catalog.sport === 'NHL'
-      ? 'Probabilities against a total stay close to the market until the model proves an edge; how far they move is learned from closing-line history.'
+      ? 'Probabilities against a total are the model\'s own estimate. Past results have not shown a proven edge over the closing line.'
       : catalog.sport === 'NBA' && request.line !== undefined
-        ? 'Probability against an NBA spread stays close to the market: past games showed no edge in the model over the closing line. How far it moves is learned weekly from results.'
+        ? 'Probability against an NBA spread is the model\'s own estimate. Past games showed no edge in the model over the closing line.'
       : 'Probability against a line is the model\'s own estimate from season stats weighted by past results. It is a model view, not a guarantee; size bets with fractional Kelly.'];
   if (!catalog.updatedAt) warnings.push('Snapshot date is unavailable.');
   else if (Date.now() - Date.parse(catalog.updatedAt) > 7 * 86400000) warnings.push('This snapshot is older than seven days; it may describe a previous season.');

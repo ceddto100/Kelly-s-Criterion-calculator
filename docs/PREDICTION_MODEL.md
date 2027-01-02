@@ -1,5 +1,9 @@
 # Prediction model
 
+## January 2027: bets are priced on the model's own probability
+
+By owner's choice, NBA spreads and NHL totals are priced on the model's own probability again, like NFL and CFB. The projection formulas are unchanged. Every positive edge over the price is logged and sized with half Kelly. The backtests below still apply: NBA has not shown a proven edge over the closing line, so treat large edges and stakes with caution. This replaces the December 27 section.
+
 ## December 27, 2026: NBA is anchored to the market again
 
 NBA spreads are priced with the market-anchored formula ([below](#pricing-a-bet-anchored-to-the-market)): the probability starts from the posted line and moves toward the model by `marketTrust` (0.067 in the December 21 fit, re-learned weekly). The projection itself, meaning its weights, home edge, σ and games-played shrinkage, is unchanged. NFL, CFB, NHL and MLB are unchanged.

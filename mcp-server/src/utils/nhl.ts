@@ -49,6 +49,8 @@ export const NHL_CONFIG = {
    * scripts/backtest/calibrate.ts).
    */
   marketTrust: CALIBRATION.NHL.marketTrust,
+  /** Trust used to price bets: 1 = the model's own probability (owner's choice). */
+  pricingTrust: 1,
 } as const;
 
 function poissonPmf(lambda: number, max: number): number[] {

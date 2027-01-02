@@ -13,8 +13,7 @@
  *
  * NFL cover probability is the model's own Φ((margin + spread) / σ) against
  * the posted line ('model' pricing), so the projection creates the edge Kelly
- * sizes. NBA starts from the line and moves toward the model by the learned
- * marketTrust ('anchored' pricing). Weights are fitted on past games (walk-forward season-to-date stats
+ * sizes. NBA uses the same 'model' pricing. Weights are fitted on past games (walk-forward season-to-date stats
  * against final margins). Constants: config/sportsConfig.ts; evidence:
  * docs/PREDICTION_MODEL.md.
  */
